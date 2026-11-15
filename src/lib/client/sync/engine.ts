@@ -1,0 +1,234 @@
+import {
+	db,
+	getSyncCursor,
+	SYNCED_TABLES,
+	type OutboxEntry,
+	type SyncedTableName
+} from '#lib/client/db/db.js';
+import { uuid } from '#lib/core/ids.js';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '#lib/server/supabase/database.types.js';
+
+/**
+ * Sync engine.
+ *
+ * Model: **read-through cache + write-behind queue** (the outbox pattern).
+ *
+ *  Reads  : `pull()` asks Supabase for rows changed since the last cursor and
+ *           writes them into Dexie. The UI reads Dexie, so it always answers
+ *           instantly and keeps working with no network.
+ *  Writes : `enqueue()` persists the mutation locally (with a client-generated
+ *           UUID) and then flushes to Supabase. The UI confirms immediately.
+ *
+ * Conflict policy: last-write-wins on `updated_at`. Explicitly documented and
+ * deliberately simple: the quantities that actually need to be correct (stock,
+ * payments) are written server-side through SECURITY DEFINER functions, so the
+ * client never has to merge arithmetic.
+ */
+
+/** After this many failed attempts an entry stays in the outbox and is surfaced. */
+const MAX_ATTEMPTS = 5;
+
+export type SyncOutcome = {
+	pulled: number;
+	pushed: number;
+	failed: number;
+	/** `true` when at least one request reached the server. */
+	online: boolean;
+};
+
+export type EnqueueInput = {
+	entityId: string;
+	table: SyncedTableName;
+	op: 'insert' | 'update' | 'delete';
+	payload: Record<string, unknown>;
+};
+
+/** The slice of the Supabase query builder the engine actually uses. */
+type MutationTarget = {
+	upsert: (payload: Record<string, unknown>, options?: { onConflict: string }) => Promise<unknown>;
+	update: (payload: Record<string, unknown>) => {
+		eq: (col: string, value: string) => Promise<unknown>;
+	};
+	delete: () => { eq: (col: string, value: string) => Promise<unknown> };
+};
+
+/**
+ * Queue a mutation. The write is local and durable before anything else
+ * happens, which is the whole guarantee the offline mode rests on.
+ */
+export async function enqueue(input: EnqueueInput): Promise<OutboxEntry> {
+	if (!input.entityId) {
+		// A missing id would silently become a no-op on the server, so it is a
+		// programmer error, not an offline-recoverable one.
+		throw new TypeError('enqueue() requires an entityId (client-generated UUID)');
+	}
+
+	const entry: OutboxEntry = {
+		entityId: input.entityId,
+		table: input.table,
+		op: input.op,
+		payload: input.payload,
+		status: 'pending',
+		attempts: 0,
+		lastError: null,
+		createdAt: new Date().toISOString()
+	};
+
+	await db.sync_queue.add(entry);
+
+	// Fire and forget: a flush failure must not block the caller. The next
+	// flush (or the one triggered on focus/online) picks it up.
+	void flush();
+	return entry;
+}
+
+/** Replay the outbox. Resolves once every pending item has been attempted. */
+export async function flush(): Promise<SyncOutcome> {
+	const outcome: SyncOutcome = { pulled: 0, pushed: 0, failed: 0, online: false };
+
+	const pending = await db.sync_queue.where('status').anyOf(['pending', 'failed']).toArray();
+
+	if (pending.length === 0) return outcome;
+
+	const client = await getSupabaseClient();
+	if (!client) return { ...outcome, failed: pending.length };
+
+	// Group by table so each group is at most one round-trip per table.
+	const byTable = new Map<string, OutboxEntry[]>();
+	for (const entry of pending) {
+		const list = byTable.get(entry.table) ?? [];
+		list.push(entry);
+		byTable.set(entry.table, list);
+	}
+
+	for (const [table, entries] of byTable) {
+		const target = client.from(table) as unknown as MutationTarget;
+
+		for (const entry of entries) {
+			if (entry.id === undefined) continue;
+
+			if (entry.attempts >= MAX_ATTEMPTS) {
+				await db.sync_queue.update(entry.id, {
+					status: 'failed',
+					lastError: 'demasiados intentos'
+				});
+				outcome.failed += 1;
+				continue;
+			}
+
+			try {
+				await db.sync_queue.update(entry.id, { status: 'in_flight' });
+				await applyMutation(target, entry);
+				await db.sync_queue.update(entry.id, { status: 'done', lastError: null });
+				outcome.pushed += 1;
+				outcome.online = true;
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				await db.sync_queue.update(entry.id, {
+					status: 'failed',
+					attempts: entry.attempts + 1,
+					lastError: message
+				});
+				outcome.failed += 1;
+			}
+		}
+	}
+
+	return outcome;
+}
+
+/**
+ * Pull changes since the last cursor.
+ *
+ * `updated_at` is indexed server-side for exactly this purpose; the cursor is
+ * advanced only after the local write commits, so an interrupted pull simply
+ * resumes where it stopped.
+ */
+export async function pull(): Promise<SyncOutcome> {
+	const outcome: SyncOutcome = { pulled: 0, pushed: 0, failed: 0, online: false };
+
+	const client = await getSupabaseClient();
+	if (!client) return outcome;
+
+	const cursor = await getSyncCursor();
+	const since = Object.values(cursor.lastPulledAt).sort().at(-1);
+
+	for (const table of SYNCED_TABLES) {
+		let builder = client.from(table).select('*');
+		if (since) builder = builder.gt('updated_at', since);
+		builder = builder.limit(1000);
+
+		const { data, error } = (await builder) as unknown as {
+			data: Record<string, unknown>[] | null;
+			error: { message: string } | null;
+		};
+		if (error) continue;
+
+		if (data && data.length > 0) {
+			const store = (
+				db as unknown as Record<string, { bulkPut: (rows: unknown[]) => Promise<void> }>
+			)[table];
+			if (!store) {
+				throw new Error(`no local table named ${table} (sync engine / Dexie schema mismatch)`);
+			}
+			// Upsert by primary key; Dexie's bulkPut replaces matching ids.
+			await store.bulkPut(data);
+			outcome.pulled += data.length;
+			cursor.lastPulledAt[table] = new Date().toISOString();
+		}
+		outcome.online = true;
+	}
+
+	cursor.updatedAt = new Date().toISOString();
+	await db.sync_cursor.put(cursor);
+	return outcome;
+}
+
+/** Full sync: push the outbox first, then pull. Order matters. */
+export async function syncNow(): Promise<SyncOutcome> {
+	const pushed = await flush();
+	const pulled = await pull();
+	return {
+		pulled: pulled.pulled,
+		pushed: pushed.pushed,
+		failed: pushed.failed,
+		online: pushed.online || pulled.online
+	};
+}
+
+/** Apply one outbox entry to Supabase. */
+async function applyMutation(target: MutationTarget, entry: OutboxEntry): Promise<void> {
+	switch (entry.op) {
+		case 'insert':
+		case 'update': {
+			await target.upsert({ ...entry.payload, id: entry.entityId }, { onConflict: 'id' });
+			return;
+		}
+		case 'delete': {
+			await target.delete().eq('id', entry.entityId);
+			return;
+		}
+		default: {
+			throw new TypeError(`unknown outbox op: ${String((entry as OutboxEntry).op)}`);
+		}
+	}
+}
+
+/**
+ * Lazy import so this module can load in a unit-test environment without
+ * pulling the browser Supabase client (which requires PUBLIC_SUPABASE_URL).
+ */
+async function getSupabaseClient(): Promise<SupabaseClient<Database> | null> {
+	try {
+		const module = await import('#lib/client/supabase/browser.js');
+		return module.supabase;
+	} catch {
+		return null;
+	}
+}
+
+/** Mint an id for a new local entity. Always client-side, always a UUID. */
+export function newEntityId(): string {
+	return uuid();
+}

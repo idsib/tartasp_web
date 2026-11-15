@@ -1,0 +1,62 @@
+/**
+ * Money and currency helpers.
+ *
+ * IMPORTANT: all monetary amounts are stored as integer **minor units**
+ * (cents for EUR). Floating point arithmetic on currency is the single most
+ * common source of off-by-a-fraction bugs in invoicing systems, so it is
+ * banned here by construction: the domain layer only ever accepts integers.
+ *
+ * PostgreSQL column type: `bigint` (or `numeric` with explicit rounding rules
+ * when storing per-line subtotals that must be summed on the server).
+ */
+
+/** Rounding mode used when splitting or prorating amounts. */
+export type Rounding = 'half-up' | 'down' | 'up';
+
+/** Divide `amount` by `parts`, distributing the remainder to the first items. */
+export function splitEvenly(amount: number, parts: number): number[] {
+	if (!Number.isInteger(amount)) throw new TypeError('amount must be an integer (cents)');
+	if (!Number.isInteger(parts) || parts <= 0)
+		throw new RangeError('parts must be a positive integer');
+
+	const base = Math.floor(amount / parts);
+	const remainder = amount - base * parts;
+
+	return Array.from({ length: parts }, (_, index) => (index < remainder ? base + 1 : base));
+}
+
+/** Percent of `amount`, rounded half-up, still in minor units. */
+export function percentOf(amount: number, percent: number): number {
+	if (!Number.isInteger(amount)) throw new TypeError('amount must be an integer (cents)');
+	const raw = (amount * percent) / 100;
+	return Math.round(raw * 100) / 100 === raw ? Math.round(raw) : Math.round(raw);
+}
+
+/** Sum of a list of amounts, validating that each entry is an integer. */
+export function sumAmounts(amounts: readonly number[]): number {
+	return amounts.reduce((total, value) => {
+		if (!Number.isInteger(value)) throw new TypeError(`amount must be an integer, got ${value}`);
+		return total + value;
+	}, 0);
+}
+
+/** Net amount before tax, given a gross amount and a tax rate in percent. */
+export function netFromGross(gross: number, taxRatePercent: number): number {
+	if (taxRatePercent < 0) throw new RangeError('taxRatePercent must be >= 0');
+	return Math.round((gross * 100) / (100 + taxRatePercent));
+}
+
+/** Format minor units for display in Spanish (es-ES). */
+export function formatMoney(cents: number, currency = 'EUR', locale = 'es-ES'): string {
+	return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100);
+}
+
+/** Format a unit price per kilo/litre for display. */
+export function formatUnitPrice(cents: number, unit: string, locale = 'es-ES'): string {
+	const per = new Intl.NumberFormat(locale, {
+		style: 'currency',
+		currency: 'EUR',
+		maximumFractionDigits: 2
+	}).format(cents / 100);
+	return `${per}/${unit}`;
+}

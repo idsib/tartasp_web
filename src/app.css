@@ -1,0 +1,91 @@
+/*
+ * Tailwind CSS v4 — CSS-first configuration.
+ * There is no tailwind.config.js: design tokens are declared here with @theme
+ * and utilities are generated on demand from these definitions.
+ */
+@import 'tailwindcss';
+
+@theme {
+	/* ---- Brand ------------------------------------------------------------ */
+	--color-chocolate-950: #0f0d0e;
+	--color-chocolate-900: #1c1819;
+	--color-chocolate-800: #2c2527;
+	--color-chocolate-700: #41373a;
+	--color-chocolate-600: #5d4d51;
+	--color-chocolate-500: #7c666b;
+	--color-chocolate-400: #a58b91;
+	--color-chocolate-300: #c4b2b6;
+
+	--color-strawberry-50: #fdf2f5;
+	--color-strawberry-100: #fce7ee;
+	--color-strawberry-200: #fbcfe0;
+	--color-strawberry-300: #f9a8cc;
+	--color-strawberry-400: #f272ab;
+	--color-strawberry-500: #ea4c90;
+	--color-strawberry-600: #d92b74;
+	--color-strawberry-700: #b61c5d;
+
+	--color-cream-50: #fdfaf7;
+	--color-cream-100: #faf4ee;
+	--color-cream-200: #f3e7db;
+	--color-cream-300: #e9d5c2;
+
+	/* Semantic status colors */
+	--color-status-ok: #2f9e6e;
+	--color-status-warn: #d99a1b;
+	--color-status-danger: #d64545;
+	--color-status-info: #3b82c4;
+
+	/* ---- Typography ------------------------------------------------------- */
+	--font-sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+	--font-mono: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
+
+	/* ---- Radii: softer, friendlier for a bakery --------------------------- */
+	--radius-card: 1rem;
+
+	/* ---- Motion: short, mobile-friendly ---------------------------------- */
+	--duration-fast: 150ms;
+	--duration-base: 200ms;
+
+	/* ---- Breakpoints driven by the phone-first design -------------------- */
+	--breakpoint-xs: 22.5rem; /* 360px */
+}
+
+/*
+ * Viewport-fit for notches and the gesture bar. Components must respect
+ * these insets or the bottom nav will sit under the home indicator.
+ */
+:root {
+	--safe-area-top: env(safe-area-inset-top, 0px);
+	--safe-area-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-area-left: env(safe-area-inset-left, 0px);
+	--safe-area-right: env(safe-area-inset-right, 0px);
+}
+
+html {
+	/* Prevent iOS from zooming on input focus (inputs are >= 16px anyway). */
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	scroll-behavior: smooth;
+}
+
+body {
+	background-color: var(--color-cream-50);
+	color: var(--color-chocolate-900);
+	/* Long operations in the kitchen: allow text selection, kill tap highlight. */
+	-webkit-tap-highlight-color: transparent;
+	overscroll-behavior-y: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}

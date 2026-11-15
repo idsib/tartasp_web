@@ -1,0 +1,121 @@
+# Arquitectura — Pastelería Manager
+
+Documento de referencia sobre cómo está organizado el código y por qué.
+Para decisiones puntuales con su contexto, ver los ADRs en `docs/adr/`.
+
+## Capas
+
+```
+routes/            UI y carga de datos (SvelteKit)
+  ↓
+components/        Componentes de presentación (sin lógica de negocio)
+  ↓
+stores/            Estado reactivo (Svelte 5 runes)
+  ↓
+schemas/           Zod: una definición de validación para cliente y servidor
+  ↓
+domain/            Entidades y reglas de negocio puras (TS sin dependencias)
+  ↓
+core/              Utilidades primitivas (money, units, dates, ids, result)
+  ↓
+server/  ┊  client/
+(Solo Node)  (Solo navegador)
+Supabase SSR  ┊  Dexie + Supabase JS
+hooks.server.ts ┊  sync engine (outbox)
+```
+
+Reglas de dependencia:
+
+- `core` y `domain` no importan de `server`, `client` ni `routes`.
+- `server` y `client` jamás se importan entre sí; el borde lo marcan las
+  rutas `$lib/server/*` (prohibido en el navegador por SvelteKit) y los
+  guardas de entorno en `$app/env`.
+- `routes` puede importar de todo; nada de lo de abajo importa `routes`.
+
+### Por qué este corte
+
+Las reglas de negocio (cuánto stock consume una receta, cuándo puede pasar un
+pedido de `confirmed` a `ready`) son las que más cambian y las que más errores
+cuestan. Vivir en módulos puros, sin I/O ni frameworks, significa:
+
+- tests instantáneos sin mocks,
+- las mismas reglas para el formulario, el motor de sync y el servidor,
+- imposibilidad accidental de tocar la red o la BD desde la lógica.
+
+## Modelo de datos
+
+Fuente de verdad: `supabase/migrations/` (9 migraciones). Los tipos TS en
+`src/lib/server/supabase/database.types.ts` se regeneran con `npm run db:types`.
+
+Dominios y tablas:
+
+| Dominio    | Tablas                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Identidad  | `roles`, `profiles` (puente con `auth.users`)                                                           |
+| Catálogo   | `categories`, `products`, `ingredients`, `recipes`, `recipe_lines`                                      |
+| Inventario | `warehouses`, `stock_movements`, `stock_balances`, `waste_reasons`, `stock_counts`, `stock_count_lines` |
+| Compras    | `suppliers`, `purchase_orders`, `purchase_order_lines`                                                  |
+| Pedidos    | `customers`, `orders`, `order_lines`, `payments`                                                        |
+| Producción | `production_orders`, `production_steps`                                                                 |
+| Personal   | `staff`, `work_logs`, `absences`, `payroll_periods`, `payroll_lines`                                    |
+| Sistema    | `audit_log`, `app_settings`, secuencias de códigos                                                      |
+
+Invariantes defendidos en la base de datos (no solo en la app):
+
+1. **Dinero en céntimos enteros** (`bigint` + checks `>= 0`).
+2. **`stock_movements` append-only**: un trigger bloquea UPDATE/DELETE; los
+   saldos se recalculan solo por el trigger `apply_stock_movement()`.
+3. **Máquina de estados de pedidos**: `valid_order_transition()` + trigger
+   espejo de `canTransition()` en `src/lib/domain/orders/order.ts`.
+4. **Totales derivados**: `line_total`, `subtotal/tax_total/total` y
+   `paid_total` los recalculan triggers; el cliente no los envía.
+5. **Una receta activa por producto** (índice único parcial).
+6. **Códigos de documento sin huecos** (`next_code()` con secuencias PG).
+
+## Seguridad
+
+- **RLS en todas las tablas.** El cliente (anon key) solo ve/escribe lo que
+  las políticas permiten.
+- **`has_permission()`** (`SECURITY DEFINER`, `search_path` fijado) consulta
+  `profiles → roles.permissions` sin recursión infinita. Los permisos siguen
+  el formato `dominio.acción` (`orders.write`, `inventory.adjust`…).
+- **Sin registro abierto**: las cuentas las crea un administrador. El primer
+  admin se prepara con `supabase/seed.sql` + Dashboard, nunca con credenciales
+  en el repositorio.
+- `SUPABASE_SERVICE_ROLE_KEY` es opcional y solo la usa el cliente admin del
+  servidor (mantenimiento). Si falta, la app normal sigue funcionando.
+
+## Offline y sincronización
+
+`src/lib/client/sync/engine.ts`, patrón **outbox**:
+
+- **Lecturas**: la UI lee de Dexie (IndexedDB). `pull()` trae filas con
+  `updated_at > cursor` y las escribe localmente. La app responde al instante
+  y funciona sin red.
+- **Escrituras**: la UI escribe en Dexie y encola en `sync_queue` con un UUID
+  generado en el cliente. `flush()` reenvía al servidor en segundo plano.
+  La UI confirma sin esperar la red.
+- **Conflictos**: last-write-wins por `updated_at`. Las cantidades que no
+  admiten fusión (stock, cobros) se calculan en el servidor mediante triggers,
+  de modo que dos clientes nunca "suman" a la vez.
+- El service worker (`src/service-worker/index.ts`) solo cachea el **shell**
+  de la app; los datos son responsabilidad de Dexie. Así las preocupaciones
+  de transporte no se mezclan con las de dominio.
+
+## Entorno
+
+`src/env.ts` declara las variables con `defineEnvVars` (Kit 3). Validación con
+Zod: la app falla al arrancar con un error claro si falta algo. `.env.example`
+se envía con valores vacíos; **nunca se inventan ni se comprometen
+credenciales**. En CI se usan placeholders explícitos que solo validan el
+build.
+
+## Convenciones
+
+- Import internos con el alias `#lib/*` (subpath imports de `package.json`).
+- Nombre de campos en el cliente = nombre de columna en PostgreSQL
+  (`snake_case`) para que el sync sea una copia mecánica, no una traducción.
+- `Result<T, E>` (`src/lib/core/result.ts`) para fallos esperados; `throw`
+  reservado a errores de programación.
+- Prettier (tabs, 100 cols) + ESLint flat config; las sobrescrituras van al
+  final de `eslint.config.js`.

@@ -1,0 +1,65 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+
+	type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+	type Size = 'sm' | 'md' | 'lg';
+
+	let {
+		variant = 'primary',
+		size = 'md',
+		type = 'button',
+		disabled = false,
+		loading = false,
+		fullWidth = false,
+		onclick,
+		children
+	}: {
+		variant?: Variant;
+		size?: Size;
+		type?: 'button' | 'submit' | 'reset';
+		disabled?: boolean;
+		loading?: boolean;
+		fullWidth?: boolean;
+		onclick?: (event: MouseEvent) => void;
+		children: Snippet;
+	} = $props();
+
+	/**
+	 * Touch targets: `md`/`lg` are >= 44px tall, which is the minimum
+	 * comfortable tap size on a tablet in a busy kitchen.
+	 */
+	const sizes: Record<Size, string> = {
+		sm: 'h-9 px-3 text-sm',
+		md: 'h-11 px-4 text-sm',
+		lg: 'h-12 px-6 text-base'
+	};
+
+	const variants: Record<Variant, string> = {
+		primary: 'bg-chocolate-900 text-cream-50 hover:bg-chocolate-800 active:bg-chocolate-950',
+		secondary: 'bg-chocolate-100 text-chocolate-900 hover:bg-chocolate-200 active:bg-chocolate-300',
+		ghost: 'bg-transparent text-chocolate-700 hover:bg-chocolate-100 active:bg-chocolate-200',
+		danger: 'bg-status-danger text-white hover:opacity-90 active:opacity-80'
+	};
+
+	const isDisabled = $derived(disabled || loading);
+</script>
+
+<button
+	{type}
+	class="inline-flex items-center justify-center gap-2 rounded-lg font-medium
+	       transition-colors duration-[--duration-fast] select-none
+	       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chocolate-600
+	       disabled:pointer-events-none disabled:opacity-50
+	       {fullWidth ? 'w-full' : ''} {sizes[size]} {variants[variant]}"
+	disabled={isDisabled}
+	aria-busy={loading}
+	{onclick}
+>
+	{#if loading}
+		<span
+			class="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+			aria-hidden="true"
+		></span>
+	{/if}
+	{@render children()}
+</button>
