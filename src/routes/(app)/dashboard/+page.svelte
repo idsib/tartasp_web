@@ -22,7 +22,7 @@
 </script>
 
 <svelte:head>
-	<title>Inicio · Pastelería Manager</title>
+	<title>Inicio · Tartas Paola</title>
 </svelte:head>
 
 <TopBar title="Inicio" />

@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-	<title>{page.status} · Pastelería Manager</title>
+	<title>{page.status} · Tartas Paola</title>
 </svelte:head>
 
 <main

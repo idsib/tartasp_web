@@ -92,6 +92,15 @@ begin
 end;
 $$;
 
+create or replace function public.block_ledger_write()
+returns trigger
+language plpgsql
+as $$
+begin
+  raise exception 'stock_movements is append-only: use a new movement to correct history';
+end;
+$$;
+
 create trigger stock_movements_apply_balance
   after insert on public.stock_movements
   for each row execute function public.apply_stock_movement();
@@ -102,15 +111,6 @@ create trigger stock_movements_no_update
   for each row
   when (old.id is not distinct from new.id)
   execute function public.block_ledger_write();
-
-create or replace function public.block_ledger_write()
-returns trigger
-language plpgsql
-as $$
-begin
-  raise exception 'stock_movements is append-only: use a new movement to correct history';
-end;
-$$;
 
 -- -----------------------------------------------------------------------------
 -- Stock count sessions (physical inventory). A session locks the target

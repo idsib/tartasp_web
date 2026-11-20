@@ -1,4 +1,4 @@
-# Arquitectura — Pastelería Manager
+# Arquitectura — Tartas Paola
 
 Documento de referencia sobre cómo está organizado el código y por qué.
 Para decisiones puntuales con su contexto, ver los ADRs en `docs/adr/`.

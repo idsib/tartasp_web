@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>Pastelería Manager</title>
+	<title>Tartas Paola</title>
 </svelte:head>
 
 <main
@@ -16,7 +16,7 @@
 	style="padding-top: var(--safe-area-top); padding-bottom: var(--safe-area-bottom)"
 >
 	<div class="text-5xl" aria-hidden="true">🎂</div>
-	<h1 class="text-2xl font-semibold text-chocolate-900">Pastelería Manager</h1>
+	<h1 class="text-2xl font-semibold text-chocolate-900">Tartas Paola</h1>
 	<p class="max-w-sm text-sm text-chocolate-500">
 		Gestión de inventario, pedidos, producción y trabajadores.
 	</p>

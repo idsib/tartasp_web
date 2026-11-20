@@ -4,7 +4,7 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async () => {
 	return Response.json({
 		ok: true,
-		app: 'pasteleria-manager',
+		app: 'tartas-paola',
 		time: new Date().toISOString()
 	});
 };

@@ -43,31 +43,31 @@ insert into public.roles (code, name, permissions, sort_order) values
                     'orders.read','orders.write','orders.cancel',
                     'production.read','production.write',
                     'workers.read','workers.write','workers.payroll',
-                    'reports.read','settings.write','users.manage']),
+                    'reports.read','settings.write','users.manage'], 1),
   ('manager',      'Gerente', array[
                     'inventory.read','inventory.write','inventory.adjust',
                     'catalog.read','catalog.write',
                     'orders.read','orders.write','orders.cancel',
                     'production.read','production.write',
                     'workers.read','workers.write',
-                    'reports.read']),
+                    'reports.read'], 2),
   ('accountant',   'Contable', array[
                     'inventory.read','catalog.read','orders.read',
                     'production.read','workers.read','workers.payroll',
-                    'reports.read']),
+                    'reports.read'], 3),
   ('pastry_chef',  'Jefe/a de pasteleria', array[
                     'inventory.read','inventory.adjust',
                     'catalog.read',
                     'orders.read','production.read','production.write',
-                    'workers.read']),
+                    'workers.read'], 4),
   ('baker',        'Pastelero/a', array[
                     'inventory.read','inventory.adjust',
                     'catalog.read',
-                    'production.read','production.write']),
+                    'production.read','production.write'], 5),
   ('sales',        'Ventas', array[
                     'inventory.read','catalog.read',
                     'orders.read','orders.write',
-                    'production.read']);
+                    'production.read'], 6);
 
 -- -----------------------------------------------------------------------------
 -- Permission helper. SECURITY DEFINER with a pinned search_path is what

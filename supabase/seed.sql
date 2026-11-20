@@ -1,5 +1,5 @@
 -- =============================================================================
--- Pasteleria Manager - seed: reference data required before first use
+-- Tartas Paola - seed: reference data required before first use
 -- =============================================================================
 -- Idempotent: safe to run again (ON CONFLICT DO NOTHING). Contains NO fake
 -- business data — only the minimum the app needs to boot, plus one admin

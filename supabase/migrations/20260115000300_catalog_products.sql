@@ -31,7 +31,10 @@ create table public.products (
   price           bigint not null default 0 check (price >= 0),
   tax_rate        numeric(5,2) not null default 10.00 check (tax_rate >= 0 and tax_rate <= 100),
   batch_size      numeric(14,3) not null default 1 check (batch_size > 0),
-  active_recipe_id uuid references public.recipes (id) on delete set null,
+  -- No FK here: circular with recipes.product_id (which references products);
+  -- referential integrity is enforced by the app layer until a dedicated
+  -- migration introduces deferred constraints.
+  active_recipe_id uuid,
   image_url       text,
   needs_cold_chain boolean not null default false,
   active          boolean not null default true,

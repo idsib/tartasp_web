@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-	<title>Inventario · Pastelería Manager</title>
+	<title>Inventario · Tartas Paola</title>
 </svelte:head>
 
 <TopBar title="Inventario" />

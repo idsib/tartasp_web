@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-	<title>Equipo · Pastelería Manager</title>
+	<title>Equipo · Tartas Paola</title>
 </svelte:head>
 
 <TopBar title="Equipo" />

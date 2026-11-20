@@ -3,7 +3,7 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 import * as z from 'zod';
 
 /**
- * Environment variables for Pasteleria Manager (SvelteKit 3 model).
+ * Environment variables for Tartas Paola (SvelteKit 3 model).
  *
  * Every variable is declared here once. Values are read with
  * `$app/env/private` (server) or `$app/env/public` (browser) — never from

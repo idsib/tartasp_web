@@ -1,4 +1,4 @@
-# Pastelería Manager
+# Tartas Paola
 
 Gestión empresarial para una pastelería: inventario, pedidos, producción y
 personal. App instalable (PWA) pensada para tabletas y móviles, con soporte

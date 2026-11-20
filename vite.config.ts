@@ -4,7 +4,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 
 /**
- * Pasteleria Manager — SvelteKit 3 configuration.
+ * Tartas Paola — SvelteKit 3 configuration.
  *
  * Kit 3 no longer supports `svelte.config.js`: every option that used to live
  * under `config.kit.*` is now a top-level option of the `sveltekit()` plugin.

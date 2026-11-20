@@ -81,7 +81,7 @@ export type SyncedTableName = (typeof SYNCED_TABLES)[number];
  */
 export type StockBalanceRow = StockBalance & { id: string };
 
-class PasteleriaDatabase extends Dexie {
+class TartasPaolaDatabase extends Dexie {
 	// Typed accessors. `EntityTable` means the primary key is `id` and Dexie
 	// infers the row type from it — no manual schema duplication.
 	categories!: EntityTable<Category, 'id'>;
@@ -107,7 +107,7 @@ class PasteleriaDatabase extends Dexie {
 	sync_cursor!: EntityTable<SyncCursor, 'id'>;
 
 	constructor() {
-		super('pasteleria_manager');
+		super('tartaspaola');
 
 		// Indexes are declared explicitly: IndexedDB only indexes what you ask
 		// for, and getting this wrong is the usual reason a mobile app feels slow.
@@ -138,7 +138,7 @@ class PasteleriaDatabase extends Dexie {
 	}
 }
 
-export const db = new PasteleriaDatabase();
+export const db = new TartasPaolaDatabase();
 
 /** Convenience accessor for the singleton sync cursor. */
 export async function getSyncCursor(): Promise<SyncCursor> {

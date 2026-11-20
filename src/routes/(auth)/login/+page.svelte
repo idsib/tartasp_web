@@ -53,7 +53,7 @@
 </script>
 
 <svelte:head>
-	<title>Iniciar sesión · Pastelería Manager</title>
+	<title>Iniciar sesión · Tartas Paola</title>
 </svelte:head>
 
 <main
@@ -63,7 +63,7 @@
 	<div class="w-full max-w-sm">
 		<div class="mb-6 text-center">
 			<div class="text-5xl" aria-hidden="true">🎂</div>
-			<h1 class="mt-3 text-xl font-semibold text-chocolate-900">Pastelería Manager</h1>
+			<h1 class="mt-3 text-xl font-semibold text-chocolate-900">Tartas Paola</h1>
 			<p class="text-sm text-chocolate-500">Acceso para el personal autorizado</p>
 		</div>
 
@@ -76,7 +76,7 @@
 					autocomplete="email"
 					required
 					bind:value={email}
-					placeholder="nombre@pasteleria.com"
+					placeholder="nombre@tartaspaola.com"
 				/>
 
 				<Input

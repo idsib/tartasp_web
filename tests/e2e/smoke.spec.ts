@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
 
 test('home shows the landing and links to the login screen', async ({ page }) => {
 	await page.goto('/');
-	await expect(page).toHaveTitle(/Pastelería Manager/);
+	await expect(page).toHaveTitle(/Tartas Paola/);
 	await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
 });
 
@@ -19,7 +19,7 @@ test('the health endpoint responds', async ({ request }) => {
 	expect(response.status()).toBe(200);
 
 	const body = await response.json();
-	expect(body).toMatchObject({ ok: true, app: 'pasteleria-manager' });
+	expect(body).toMatchObject({ ok: true, app: 'tartas-paola' });
 });
 
 test('the web manifest is served with the right content type', async ({ request }) => {
@@ -28,7 +28,7 @@ test('the web manifest is served with the right content type', async ({ request 
 	expect(response.headers()['content-type']).toContain('application/manifest+json');
 
 	const manifest = await response.json();
-	expect(manifest.name).toBe('Pasteleria Manager');
+	expect(manifest.name).toBe('Tartas Paola');
 	expect(manifest.display).toBe('standalone');
 	expect(manifest.icons.length).toBeGreaterThan(0);
 });

@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-	<title>Pedidos · Pastelería Manager</title>
+	<title>Pedidos · Tartas Paola</title>
 </svelte:head>
 
 <TopBar title="Pedidos" />
