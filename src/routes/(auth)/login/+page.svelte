@@ -63,7 +63,7 @@
 >
 	<div class="w-full max-w-sm">
 		<div class="mb-6 text-center">
-			<img src={logo} alt="Tartas Paola" class="h-20 w-20 sm:h-28 sm:w-28" />
+			<img src={logo} alt="Tartas Paola" class="mx-auto h-20 w-20 sm:h-28 sm:w-28" />
 			<h1 class="mt-3 text-xl font-semibold text-chocolate-900">Tartas Paola</h1>
 			<p class="text-sm text-chocolate-500">Acceso para el personal autorizado</p>
 		</div>
