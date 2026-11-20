@@ -4,13 +4,13 @@
 </script>
 
 <svelte:head>
-	<title>Equipo · Tartas Paola</title>
+	<title>Calendario · Tartas Paola</title>
 </svelte:head>
 
-<TopBar title="Equipo" />
+<TopBar title="Calendario" />
 
 <main class="mx-auto max-w-2xl px-4 py-4">
-	<EmptyState description="Personal, jornadas, ausencias y nóminas.">
-		Sin personal dado de alta
+	<EmptyState description="Planificación de producción y entregas por día.">
+		Sin eventos planificados
 	</EmptyState>
 </main>

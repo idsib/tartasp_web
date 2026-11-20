@@ -2,7 +2,7 @@
 	/**
 	 * Bottom navigation.
 	 *
-	 * The five destinations a person actually needs while working, kept to one
+	 * The destinations a person actually needs while working, kept to one
 	 * thumb-reachable row. Touch targets are 44px+; active state is signalled
 	 * by color AND weight (never by color alone).
 	 */
@@ -34,16 +34,10 @@
 			match: (pathname: string) => pathname.startsWith('/inventory')
 		},
 		{
-			href: 'production',
-			label: 'Producción',
-			icon: '🎂',
-			match: (pathname: string) => pathname.startsWith('/production')
-		},
-		{
-			href: 'workers',
-			label: 'Equipo',
-			icon: '👥',
-			match: (pathname: string) => pathname.startsWith('/workers')
+			href: 'calendar',
+			label: 'Calendario',
+			icon: '📅',
+			match: (pathname: string) => pathname.startsWith('/calendar')
 		}
 	] as const;
 
