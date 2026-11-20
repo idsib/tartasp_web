@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import logo from '#lib/assets/logo.png';
 	import Card from '#lib/components/ui/card.svelte';
 	import Button from '#lib/components/ui/button.svelte';
 	import Input from '#lib/components/ui/input.svelte';
@@ -62,7 +63,7 @@
 >
 	<div class="w-full max-w-sm">
 		<div class="mb-6 text-center">
-			<div class="text-5xl" aria-hidden="true">🎂</div>
+			<img src={logo} alt="Tartas Paola" class="h-28 w-28" />
 			<h1 class="mt-3 text-xl font-semibold text-chocolate-900">Tartas Paola</h1>
 			<p class="text-sm text-chocolate-500">Acceso para el personal autorizado</p>
 		</div>

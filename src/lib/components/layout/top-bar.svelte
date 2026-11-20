@@ -1,5 +1,6 @@
 <script lang="ts">
 	/** Top bar: current section title + connection state. */
+	import logo from '#lib/assets/logo.png';
 	import { sync } from '#lib/stores/sync.svelte.js';
 
 	let {
@@ -30,11 +31,14 @@
 </script>
 
 <header
-	class="sticky top-0 z-30 border-b border-cream-300 bg-white/95 backdrop-blur"
+	class="sticky top-0 z-30 border-b border-cream-300/60 bg-white/55 shadow-[0_8px_30px_-18px_rgba(28,24,25,0.35)] backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-white/80"
 	style="padding-top: var(--safe-area-top)"
 >
 	<div class="flex h-14 items-center justify-between gap-3 px-4">
-		<h1 class="truncate text-base font-semibold text-chocolate-900">{title}</h1>
+		<div class="flex min-w-0 items-center gap-2.5">
+			<img src={logo} alt="Tartas Paola" class="size-8 shrink-0" />
+			<h1 class="truncate text-base font-semibold text-chocolate-900">{title}</h1>
+		</div>
 
 		<div class="flex items-center gap-2">
 			<span

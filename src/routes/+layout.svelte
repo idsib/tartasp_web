@@ -1,9 +1,9 @@
 <script lang="ts">
-	import favicon from '#lib/assets/favicon.svg';
+	import logo from '#lib/assets/logo.png';
 	import { afterNavigate } from '$app/navigation';
 	// Relative path on purpose: `#lib/*` maps to `src/lib/*`, and the
 	// stylesheet lives in `src/`, so the alias does not reach it. Assets that
-	// ARE under src/lib (like favicon.svg) keep using the alias.
+	// ARE under src/lib (like the logo) keep using the alias.
 	import '../app.css';
 	import { sync } from '#lib/stores/sync.svelte.js';
 	import type { LayoutProps } from './$types';
@@ -30,7 +30,7 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" href={logo} />
 </svelte:head>
 
 {@render children()}

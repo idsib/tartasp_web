@@ -35,7 +35,7 @@
 	};
 
 	const variants: Record<Variant, string> = {
-		primary: 'bg-chocolate-900 text-cream-50 hover:bg-chocolate-800 active:bg-chocolate-950',
+		primary: 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800',
 		secondary: 'bg-chocolate-100 text-chocolate-900 hover:bg-chocolate-200 active:bg-chocolate-300',
 		ghost: 'bg-transparent text-chocolate-700 hover:bg-chocolate-100 active:bg-chocolate-200',
 		danger: 'bg-status-danger text-white hover:opacity-90 active:opacity-80'
@@ -48,7 +48,7 @@
 	{type}
 	class="inline-flex items-center justify-center gap-2 rounded-lg font-medium
 	       transition-colors duration-[--duration-fast] select-none
-	       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chocolate-600
+	       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600
 	       disabled:pointer-events-none disabled:opacity-50
 	       {fullWidth ? 'w-full' : ''} {sizes[size]} {variants[variant]}"
 	disabled={isDisabled}

@@ -30,6 +30,18 @@
 	--color-cream-200: #f3e7db;
 	--color-cream-300: #e9d5c2;
 
+	/* ---- Brand (Tartas Paola) ------------------------------------------------ */
+	--color-brand-50: #e6f7f8;
+	--color-brand-100: #c3eef0;
+	--color-brand-200: #8adfe3;
+	--color-brand-300: #4cc8cf;
+	--color-brand-400: #20ada6;
+	--color-brand-500: #03989e;
+	--color-brand-600: #02848b;
+	--color-brand-700: #04666d;
+	--color-brand-800: #075055;
+	--color-brand-900: #0a3f46;
+
 	/* Semantic status colors */
 	--color-status-ok: #2f9e6e;
 	--color-status-warn: #d99a1b;
