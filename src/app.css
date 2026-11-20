@@ -5,6 +5,9 @@
  */
 @import 'tailwindcss';
 
+/* `dark:` utilities are driven by the `.dark` class on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
 	/* ---- Brand ------------------------------------------------------------ */
 	--color-chocolate-950: #0f0d0e;
@@ -15,6 +18,11 @@
 	--color-chocolate-500: #7c666b;
 	--color-chocolate-400: #a58b91;
 	--color-chocolate-300: #c4b2b6;
+
+	/* Light-mode surface ramps referenced by the UI kit (buttons, hovers). */
+	--color-chocolate-50: #faf6f3;
+	--color-chocolate-100: #f1e6dd;
+	--color-chocolate-200: #e6d6c8;
 
 	--color-strawberry-50: #fdf2f5;
 	--color-strawberry-100: #fce7ee;
@@ -72,6 +80,54 @@
 	--safe-area-bottom: env(safe-area-inset-bottom, 0px);
 	--safe-area-left: env(safe-area-inset-left, 0px);
 	--safe-area-right: env(safe-area-inset-right, 0px);
+
+	/* `color-scheme` lets native inputs (date pickers, scrollbars) follow. */
+	color-scheme: light;
+}
+
+/*
+ * Dark theme (Tartas Paola, bakery-night edition).
+ *
+ * The same token names serve both modes: background surfaces come from the
+ * cream ladder and text from the inverted chocolate ladder, so every existing
+ * utility (bg-cream-*, text-chocolate-*, border-cream-*) flips automatically.
+ */
+.dark {
+	color-scheme: dark;
+
+	--color-cream-50: #15100d;
+	--color-cream-100: #1d1512;
+	--color-cream-200: #2a1e19;
+	--color-cream-300: #3d2c25;
+
+	--color-chocolate-950: #0b0807;
+	--color-chocolate-900: #f4e9e0;
+	--color-chocolate-800: #e8d7ca;
+	--color-chocolate-700: #d5b8a8;
+	--color-chocolate-600: #bd9a87;
+	--color-chocolate-500: #a07c6e;
+	--color-chocolate-400: #8a6a5e;
+	--color-chocolate-300: #4a3a33;
+	--color-chocolate-200: #382b25;
+	--color-chocolate-100: #2b211b;
+	--color-chocolate-50: #1d1512;
+
+	--color-brand-50: #0c3438;
+	--color-brand-100: #0f4248;
+	--color-brand-200: #12636c;
+	--color-brand-300: #167f89;
+	--color-brand-400: #1ca2aa;
+	--color-brand-500: #20b3bc;
+	--color-brand-600: #03989e;
+	--color-brand-700: #02757f;
+	--color-brand-800: #045e67;
+	--color-brand-900: #06454d;
+
+	/* Brighter status hues read better on dark backgrounds. */
+	--color-status-ok: #3fc184;
+	--color-status-warn: #eaa93e;
+	--color-status-danger: #e06868;
+	--color-status-info: #62a0e0;
 }
 
 html {

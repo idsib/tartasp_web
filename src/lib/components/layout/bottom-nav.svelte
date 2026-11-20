@@ -46,7 +46,7 @@
 
 <nav
 	aria-label="Navegación principal"
-	class="fixed inset-x-0 bottom-0 z-40 border-t border-cream-300/60 bg-white/55 backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-white/80"
+	class="fixed inset-x-0 bottom-0 z-40 border-t border-cream-300/60 bg-white/55 backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-white/80 dark:bg-chocolate-950/80 dark:supports-[backdrop-filter]:bg-chocolate-950/80"
 	style="padding-bottom: var(--safe-area-bottom); padding-left: var(--safe-area-left); padding-right: var(--safe-area-right)"
 >
 	<ul class="mx-auto flex max-w-2xl">

@@ -35,7 +35,8 @@
 	};
 
 	const variants: Record<Variant, string> = {
-		primary: 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800',
+		primary:
+			'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 dark:bg-brand-500 dark:hover:bg-brand-400 dark:active:bg-brand-300',
 		secondary: 'bg-chocolate-100 text-chocolate-900 hover:bg-chocolate-200 active:bg-chocolate-300',
 		ghost: 'bg-transparent text-chocolate-700 hover:bg-chocolate-100 active:bg-chocolate-200',
 		danger: 'bg-status-danger text-white hover:opacity-90 active:opacity-80'

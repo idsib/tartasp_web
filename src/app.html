@@ -5,6 +5,19 @@
 		<!-- viewport-fit=cover: respect notches and the iOS gesture bar. -->
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="theme-color" content="#0f0d0e" />
+		<meta name="color-scheme" content="light dark" />
+		<script>
+			// Apply the persisted color scheme before first paint (no flash of
+			// the wrong theme). Falls back to the OS preference.
+			try {
+				var stored = localStorage.getItem('tartaspaola-theme');
+				var prefersDark =
+					window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+				var mode =
+					stored === 'light' || stored === 'dark' ? stored : prefersDark ? 'dark' : 'light';
+				document.documentElement.classList.toggle('dark', mode === 'dark');
+			} catch (e) {}
+		</script>
 		<!-- PWA: installable, standalone -->
 		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
 		<meta name="mobile-web-app-capable" content="yes" />

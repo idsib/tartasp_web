@@ -63,7 +63,8 @@
 			? 'border-status-danger focus:border-status-danger'
 			: 'border-cream-300 focus:border-chocolate-600'}
 			bg-white text-chocolate-900
-			outline-none focus:ring-2
+			outline-none
+			focus:ring-2 dark:bg-cream-200
 			{invalid ? 'focus:ring-status-danger/30' : 'focus:ring-chocolate-600/30'}
 			disabled:bg-cream-100 disabled:text-chocolate-400"
 	/>
