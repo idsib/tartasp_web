@@ -1,5 +1,5 @@
 <script lang="ts">
-	import logo from '#lib/assets/logo.png';
+	import logo from '#lib/assets/logo.svg';
 	import { afterNavigate } from '$app/navigation';
 	// Relative path on purpose: `#lib/*` maps to `src/lib/*`, and the
 	// stylesheet lives in `src/`, so the alias does not reach it. Assets that

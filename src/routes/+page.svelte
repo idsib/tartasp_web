@@ -1,5 +1,5 @@
 <script lang="ts">
-	import logo from '#lib/assets/logo.png';
+	import logo from '#lib/assets/logo.svg';
 	import { formatMoney } from '#lib/core/money.js';
 	import { resolve } from '$app/paths';
 
@@ -16,7 +16,7 @@
 	class="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center"
 	style="padding-top: var(--safe-area-top); padding-bottom: var(--safe-area-bottom)"
 >
-	<img src={logo} alt="Tartas Paola" class="h-28 w-28" />
+	<img src={logo} alt="Tartas Paola" class="h-20 w-20 sm:h-28 sm:w-28" />
 	<h1 class="text-2xl font-semibold text-chocolate-900">Tartas Paola</h1>
 	<p class="max-w-sm text-sm text-chocolate-500">
 		Gestión de inventario, pedidos, producción y trabajadores.

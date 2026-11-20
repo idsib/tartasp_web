@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import logo from '#lib/assets/logo.png';
+	import logo from '#lib/assets/logo.svg';
 	import Card from '#lib/components/ui/card.svelte';
 	import Button from '#lib/components/ui/button.svelte';
 	import Input from '#lib/components/ui/input.svelte';
@@ -63,12 +63,12 @@
 >
 	<div class="w-full max-w-sm">
 		<div class="mb-6 text-center">
-			<img src={logo} alt="Tartas Paola" class="h-28 w-28" />
+			<img src={logo} alt="Tartas Paola" class="h-20 w-20 sm:h-28 sm:w-28" />
 			<h1 class="mt-3 text-xl font-semibold text-chocolate-900">Tartas Paola</h1>
 			<p class="text-sm text-chocolate-500">Acceso para el personal autorizado</p>
 		</div>
 
-		<Card class="p-5">
+		<Card class="p-4 sm:p-5">
 			<form method="POST" action="?/signin" onsubmit={onSubmit} class="flex flex-col gap-4">
 				<Input
 					label="Email"

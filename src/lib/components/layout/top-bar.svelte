@@ -1,6 +1,6 @@
 <script lang="ts">
 	/** Top bar: current section title + connection state. */
-	import logo from '#lib/assets/logo.png';
+	import logo from '#lib/assets/logo.svg';
 	import { sync } from '#lib/stores/sync.svelte.js';
 
 	let {
