@@ -14,7 +14,20 @@ export const handle: Handle = async ({ event, resolve }) => {
 		getAll: () => event.cookies.getAll(),
 		setAll: (cookiesToSet) => {
 			for (const { name, value, options } of cookiesToSet) {
-				event.cookies.set(name, value, { path: '/', ...options });
+				try {
+					event.cookies.set(name, value, { path: '/', ...options });
+				} catch (error) {
+					// SvelteKit rejects cookie writes once the response has been
+					// generated. Auth state notifications can land in that window
+					// (e.g. a session event fired just after an action finished), and
+					// an unhandled rejection here takes the whole dev server down.
+					// The write is redundant in most of those cases, so we skip it.
+					console.warn(
+						'[supabase-auth] cookie write skipped after response:',
+						name,
+						(error as Error).message
+					);
+				}
 			}
 		}
 	});

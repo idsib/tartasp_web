@@ -19,7 +19,7 @@
 
 	// Session already exists -> straight to the app.
 	$effect(() => {
-		if (data.alreadySignedIn) void goto(resolve('dashboard'), { replaceState: true });
+		if (data.alreadySignedIn) void goto(resolve('dashboard'), { replace: true });
 	});
 
 	const fieldError = $derived(form?.error ?? error);
@@ -40,7 +40,7 @@
 			});
 			const result = await response.json();
 			if (result?.type === 'success') {
-				await goto(resolve('dashboard'), { replaceState: true });
+				await goto(resolve('dashboard'), { replace: true });
 			} else {
 				error = result?.data?.error ?? 'No se pudo iniciar sesión';
 			}
