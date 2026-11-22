@@ -13,6 +13,8 @@
  *  - `Row` is accurate. `Insert`/`Update` are deliberately permissive
  *    (every field optional) pending regeneration; the strict versions land
  *    the moment `db:types` runs.
+ *  - `Relationships` is required by postgrest-js' `GenericTable`; it stays
+ *    empty until regeneration fills in the foreign-key metadata.
  */
 
 /**
@@ -41,6 +43,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['roles']['Row']>;
 				Update: Loose<Database['public']['Tables']['roles']['Row']>;
+				Relationships: [];
 			};
 			profiles: {
 				Row: {
@@ -55,6 +58,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['profiles']['Row']>;
 				Update: Loose<Database['public']['Tables']['profiles']['Row']>;
+				Relationships: [];
 			};
 			categories: {
 				Row: {
@@ -69,6 +73,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['categories']['Row']>;
 				Update: Loose<Database['public']['Tables']['categories']['Row']>;
+				Relationships: [];
 			};
 			products: {
 				Row: {
@@ -90,6 +95,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['products']['Row']>;
 				Update: Loose<Database['public']['Tables']['products']['Row']>;
+				Relationships: [];
 			};
 			ingredients: {
 				Row: {
@@ -108,6 +114,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['ingredients']['Row']>;
 				Update: Loose<Database['public']['Tables']['ingredients']['Row']>;
+				Relationships: [];
 			};
 			warehouses: {
 				Row: {
@@ -121,6 +128,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['warehouses']['Row']>;
 				Update: Loose<Database['public']['Tables']['warehouses']['Row']>;
+				Relationships: [];
 			};
 			stock_movements: {
 				Row: {
@@ -148,6 +156,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['stock_movements']['Row']>;
 				Update: Loose<Database['public']['Tables']['stock_movements']['Row']>;
+				Relationships: [];
 			};
 			stock_balances: {
 				Row: {
@@ -160,6 +169,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['stock_balances']['Row']>;
 				Update: Loose<Database['public']['Tables']['stock_balances']['Row']>;
+				Relationships: [];
 			};
 			waste_reasons: {
 				Row: {
@@ -172,6 +182,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['waste_reasons']['Row']>;
 				Update: Loose<Database['public']['Tables']['waste_reasons']['Row']>;
+				Relationships: [];
 			};
 			stock_counts: {
 				Row: {
@@ -188,6 +199,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['stock_counts']['Row']>;
 				Update: Loose<Database['public']['Tables']['stock_counts']['Row']>;
+				Relationships: [];
 			};
 			stock_count_lines: {
 				Row: {
@@ -202,6 +214,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['stock_count_lines']['Row']>;
 				Update: Loose<Database['public']['Tables']['stock_count_lines']['Row']>;
+				Relationships: [];
 			};
 			suppliers: {
 				Row: {
@@ -219,6 +232,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['suppliers']['Row']>;
 				Update: Loose<Database['public']['Tables']['suppliers']['Row']>;
+				Relationships: [];
 			};
 			purchase_orders: {
 				Row: {
@@ -237,6 +251,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['purchase_orders']['Row']>;
 				Update: Loose<Database['public']['Tables']['purchase_orders']['Row']>;
+				Relationships: [];
 			};
 			purchase_order_lines: {
 				Row: {
@@ -252,6 +267,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['purchase_order_lines']['Row']>;
 				Update: Loose<Database['public']['Tables']['purchase_order_lines']['Row']>;
+				Relationships: [];
 			};
 			customers: {
 				Row: {
@@ -268,6 +284,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['customers']['Row']>;
 				Update: Loose<Database['public']['Tables']['customers']['Row']>;
+				Relationships: [];
 			};
 			orders: {
 				Row: {
@@ -292,6 +309,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['orders']['Row']>;
 				Update: Loose<Database['public']['Tables']['orders']['Row']>;
+				Relationships: [];
 			};
 			order_lines: {
 				Row: {
@@ -308,6 +326,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['order_lines']['Row']>;
 				Update: Loose<Database['public']['Tables']['order_lines']['Row']>;
+				Relationships: [];
 			};
 			payments: {
 				Row: {
@@ -323,6 +342,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['payments']['Row']>;
 				Update: Loose<Database['public']['Tables']['payments']['Row']>;
+				Relationships: [];
 			};
 			recipes: {
 				Row: {
@@ -340,6 +360,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['recipes']['Row']>;
 				Update: Loose<Database['public']['Tables']['recipes']['Row']>;
+				Relationships: [];
 			};
 			recipe_lines: {
 				Row: {
@@ -355,6 +376,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['recipe_lines']['Row']>;
 				Update: Loose<Database['public']['Tables']['recipe_lines']['Row']>;
+				Relationships: [];
 			};
 			production_orders: {
 				Row: {
@@ -376,6 +398,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['production_orders']['Row']>;
 				Update: Loose<Database['public']['Tables']['production_orders']['Row']>;
+				Relationships: [];
 			};
 			production_steps: {
 				Row: {
@@ -393,6 +416,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['production_steps']['Row']>;
 				Update: Loose<Database['public']['Tables']['production_steps']['Row']>;
+				Relationships: [];
 			};
 			staff: {
 				Row: {
@@ -414,6 +438,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['staff']['Row']>;
 				Update: Loose<Database['public']['Tables']['staff']['Row']>;
+				Relationships: [];
 			};
 			work_logs: {
 				Row: {
@@ -434,6 +459,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['work_logs']['Row']>;
 				Update: Loose<Database['public']['Tables']['work_logs']['Row']>;
+				Relationships: [];
 			};
 			absences: {
 				Row: {
@@ -449,6 +475,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['absences']['Row']>;
 				Update: Loose<Database['public']['Tables']['absences']['Row']>;
+				Relationships: [];
 			};
 			payroll_periods: {
 				Row: {
@@ -462,6 +489,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['payroll_periods']['Row']>;
 				Update: Loose<Database['public']['Tables']['payroll_periods']['Row']>;
+				Relationships: [];
 			};
 			payroll_lines: {
 				Row: {
@@ -477,6 +505,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['payroll_lines']['Row']>;
 				Update: Loose<Database['public']['Tables']['payroll_lines']['Row']>;
+				Relationships: [];
 			};
 			audit_log: {
 				Row: {
@@ -491,6 +520,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['audit_log']['Row']>;
 				Update: Loose<Database['public']['Tables']['audit_log']['Row']>;
+				Relationships: [];
 			};
 			app_settings: {
 				Row: {
@@ -502,6 +532,7 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['app_settings']['Row']>;
 				Update: Loose<Database['public']['Tables']['app_settings']['Row']>;
+				Relationships: [];
 			};
 		};
 		Views: Record<string, never>;

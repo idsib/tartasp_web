@@ -152,12 +152,18 @@ export async function pull(): Promise<SyncOutcome> {
 	if (!client) return outcome;
 
 	const cursor = await getSyncCursor();
-	const since = Object.values(cursor.lastPulledAt).sort().at(-1);
 
 	for (const table of SYNCED_TABLES) {
+		// Each table keeps its own cursor: one slow table must not rewind (or
+		// skip) the others, and the value always comes from the server's
+		// `updated_at`, never from the device clock.
+		const since = cursor.lastPulledAt[table];
 		let builder = client.from(table).select('*');
 		if (since) builder = builder.gt('updated_at', since);
-		builder = builder.limit(1000);
+		// Ascending order means a truncated batch advances the cursor to the
+		// last row actually received, so the next pull continues where this
+		// one stopped instead of skipping the tail.
+		builder = builder.order('updated_at', { ascending: true }).limit(1000);
 
 		const { data, error } = (await builder) as unknown as {
 			data: Record<string, unknown>[] | null;
@@ -175,7 +181,12 @@ export async function pull(): Promise<SyncOutcome> {
 			// Upsert by primary key; Dexie's bulkPut replaces matching ids.
 			await store.bulkPut(data);
 			outcome.pulled += data.length;
-			cursor.lastPulledAt[table] = new Date().toISOString();
+
+			const newest = data.reduce((max, row) => {
+				const value = row.updated_at;
+				return typeof value === 'string' && value > max ? value : max;
+			}, since ?? '');
+			if (newest) cursor.lastPulledAt[table] = newest;
 		}
 		outcome.online = true;
 	}

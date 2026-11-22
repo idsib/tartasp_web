@@ -51,6 +51,12 @@ export function formatMoney(cents: number, currency = 'EUR', locale = 'es-ES'): 
 	return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(cents / 100);
 }
 
+/** Minor units as editable text ("1250" -> "12,50"), for amount inputs. */
+export function centsToInput(cents: number): string {
+	if (!Number.isInteger(cents)) throw new TypeError('cents must be an integer');
+	return (cents / 100).toFixed(2).replace('.', ',');
+}
+
 /** Format a unit price per kilo/litre for display. */
 export function formatUnitPrice(cents: number, unit: string, locale = 'es-ES'): string {
 	const per = new Intl.NumberFormat(locale, {
@@ -59,4 +65,29 @@ export function formatUnitPrice(cents: number, unit: string, locale = 'es-ES'): 
 		maximumFractionDigits: 2
 	}).format(cents / 100);
 	return `${per}/${unit}`;
+}
+
+/**
+ * Parse a user-typed amount into integer minor units.
+ *
+ * Accepts "12", "12,50", "12.50", "1.234,56" and ignores spaces and a trailing
+ * "€". Returns `null` when the text is not a valid non-negative amount, so the
+ * UI can show "importe no válido" instead of silently storing 0.
+ */
+export function parseAmountToCents(input: string): number | null {
+	const cleaned = input.trim().replace(/[€\s]/g, '');
+	if (cleaned === '') return null;
+
+	// Both separators present: the dot groups thousands ("1.234,56").
+	// Only a comma: decimal comma ("12,50").
+	const normalized =
+		cleaned.includes(',') && cleaned.includes('.')
+			? cleaned.replace(/\./g, '').replace(',', '.')
+			: cleaned.replace(',', '.');
+
+	if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+
+	const value = Number.parseFloat(normalized);
+	if (!Number.isFinite(value)) return null;
+	return Math.round(value * 100);
 }

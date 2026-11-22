@@ -11,7 +11,9 @@
 		hint,
 		id,
 		inputmode,
-		autocomplete
+		autocomplete,
+		list,
+		oninput
 	}: {
 		value?: string | number;
 		type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'date' | 'time' | 'search';
@@ -27,6 +29,10 @@
 		inputmode?: 'text' | 'decimal' | 'numeric' | 'tel' | 'email';
 		/** Standard HTML autocomplete token, e.g. "email" or "current-password". */
 		autocomplete?: import('svelte/elements').FullAutoFill;
+		/** Id of a <datalist> that offers suggestions for this input. */
+		list?: string;
+		/** Called on every keystroke, for fields that drive other fields. */
+		oninput?: (event: Event) => void;
 	} = $props();
 
 	// Stable id so `<label for>` and `<input id>` always match. Derived so a
@@ -55,6 +61,8 @@
 		{disabled}
 		{inputmode}
 		{autocomplete}
+		{list}
+		{oninput}
 		aria-invalid={invalid}
 		aria-describedby={describedBy}
 		bind:value

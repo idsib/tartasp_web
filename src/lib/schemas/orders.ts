@@ -70,6 +70,57 @@ export const stockAdjustmentSchema = z.object({
 export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
 
 /**
+ * "New order" payload.
+ *
+ * Lines reference the catalog by description instead of product id: the server
+ * resolves each description against `products` and creates it when it does not
+ * exist yet, so the bakery can take an order before the catalog is populated.
+ */
+export const createOrderLineSchema = z.object({
+	description: z.string().trim().min(1, 'Describe el producto').max(200),
+	quantity: z
+		.number({ message: 'Cantidad requerida' })
+		.int()
+		.positive('La cantidad debe ser mayor que 0')
+		.max(10_000),
+	/** Unit price in minor units. */
+	unitPrice: moneySchema,
+	discountPercent: z.number().int().min(0).max(100).default(0),
+	notes: z.string().trim().max(500).optional()
+});
+
+export const createOrderPaymentSchema = z.object({
+	amount: moneySchema.min(1, 'El importe debe ser mayor que 0'),
+	method: paymentMethodSchema,
+	reference: z.string().trim().max(200).optional()
+});
+
+export const createOrderInputSchema = z
+	.object({
+		/** Existing customer, or null/undefined to create one from the fields below. */
+		customerId: z.string().uuid().nullish(),
+		customerName: z.string().trim().max(200).optional(),
+		customerPhone: z.string().trim().max(50).optional(),
+		customerEmail: z.union([z.literal(''), z.email().max(200)]).optional(),
+		channel: orderChannelSchema,
+		deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha de entrega invalida'),
+		deliverySlot: z.string().trim().max(40).optional(),
+		deliveryAddress: z.string().trim().max(500).optional(),
+		notes: z.string().trim().max(2000).optional(),
+		lines: z.array(createOrderLineSchema).min(1, 'Un pedido necesita al menos una linea').max(50),
+		/** Deposits/collections taken at order time. */
+		payments: z.array(createOrderPaymentSchema).max(10).default([])
+	})
+	.refine((value) => Boolean(value.customerId) || Boolean(value.customerName), {
+		message: 'Elige un cliente o escribe su nombre',
+		path: ['customerName']
+	});
+
+export type CreateOrderInput = z.infer<typeof createOrderInputSchema>;
+export type CreateOrderLineInput = z.infer<typeof createOrderLineSchema>;
+export type CreateOrderPaymentInput = z.infer<typeof createOrderPaymentSchema>;
+
+/**
  * Refines a stock adjustment in the domain layer rather than the schema, so
  * the rule lives next to the entity it protects.
  */
