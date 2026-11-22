@@ -29,6 +29,14 @@ import type { Database } from '#lib/server/supabase/database.types.js';
 /** After this many failed attempts an entry stays in the outbox and is surfaced. */
 const MAX_ATTEMPTS = 5;
 
+/**
+ * Tables whose rows are never modified after creation. A replayed insert must
+ * be a no-op (`ON CONFLICT DO NOTHING`) instead of an upsert: RLS grants only
+ * INSERT/SELECT on them, so an upsert (which is an UPDATE under the hood) would
+ * fail — and it would also rewrite history, which the ledger forbids.
+ */
+const APPEND_ONLY_TABLES = new Set<string>(['payments', 'stock_movements']);
+
 export type SyncOutcome = {
 	pulled: number;
 	pushed: number;
@@ -46,7 +54,10 @@ export type EnqueueInput = {
 
 /** The slice of the Supabase query builder the engine actually uses. */
 type MutationTarget = {
-	upsert: (payload: Record<string, unknown>, options?: { onConflict: string }) => Promise<unknown>;
+	upsert: (
+		payload: Record<string, unknown>,
+		options?: { onConflict: string; ignoreDuplicates?: boolean }
+	) => Promise<unknown>;
 	update: (payload: Record<string, unknown>) => {
 		eq: (col: string, value: string) => Promise<unknown>;
 	};
@@ -213,7 +224,10 @@ async function applyMutation(target: MutationTarget, entry: OutboxEntry): Promis
 	switch (entry.op) {
 		case 'insert':
 		case 'update': {
-			await target.upsert({ ...entry.payload, id: entry.entityId }, { onConflict: 'id' });
+			await target.upsert(
+				{ ...entry.payload, id: entry.entityId },
+				{ onConflict: 'id', ignoreDuplicates: APPEND_ONLY_TABLES.has(entry.table) }
+			);
 			return;
 		}
 		case 'delete': {
