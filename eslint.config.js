@@ -20,11 +20,13 @@ export default typescriptEslint.config(
 			'.svelte-kit/**',
 			'build/**',
 			'.output/**',
+			'.vercel/**',
 			'vercel/**',
 			'netlify/**',
 			'coverage/**',
 			'static/**',
 			'supabase/**',
+			'test-results/**',
 			'tests/e2e/test-results/**'
 		]
 	},

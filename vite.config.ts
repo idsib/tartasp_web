@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-auto';
+import adapter from '@sveltejs/adapter-vercel';
 import tailwindcss from '@tailwindcss/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
@@ -21,8 +21,9 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			// adapter-auto detects Vercel / Netlify at build time.
-			// Swap for adapter-node when self-hosting, or adapter-vercel/adapter-netlify to pin.
+			// Vercel (Build Output API): the deploy target is pinned, so a local
+			// build produces the same artifact the platform runs. Swap for
+			// adapter-node when self-hosting.
 			adapter: adapter(),
 
 			paths: {

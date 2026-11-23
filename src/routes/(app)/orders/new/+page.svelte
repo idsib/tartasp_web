@@ -103,10 +103,7 @@
 				discountPercent: Number.parseInt(line.discountPercent || '0', 10) || 0
 			})
 		);
-		const orderTotals = computeOrderTotals(
-			lineTotals.map((lineTotal) => ({ lineTotal })),
-			10
-		);
+		const orderTotals = computeOrderTotals(lineTotals.map((lineTotal) => ({ lineTotal })));
 		const paid = payments.reduce(
 			(sum, payment) => sum + (parseAmountToCents(payment.amount) ?? 0),
 			0
@@ -437,10 +434,6 @@
 				<div class="flex justify-between">
 					<dt class="text-chocolate-500">Subtotal</dt>
 					<dd class="text-chocolate-900 tabular-nums">{formatMoney(totals.subtotal)}</dd>
-				</div>
-				<div class="flex justify-between">
-					<dt class="text-chocolate-500">IVA (10%)</dt>
-					<dd class="text-chocolate-900 tabular-nums">{formatMoney(totals.taxTotal)}</dd>
 				</div>
 				<div class="flex justify-between border-t border-cream-300 pt-1.5 font-semibold">
 					<dt class="text-chocolate-900">Total</dt>

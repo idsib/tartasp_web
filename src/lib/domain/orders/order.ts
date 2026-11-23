@@ -119,14 +119,18 @@ export function computeLineTotal(
 	return Math.round(gross * (1 - discount / 100));
 }
 
-/** Recompute order totals from its lines. Single source of truth for totals. */
+/**
+ * Recompute order totals from its lines.
+ *
+ * Orders are quoted without IVA: the price the bakery gives the customer is
+ * the final price, so `total` is the sum of the lines. The `tax_total` column
+ * stays in the schema (zero) for historical rows and reports.
+ */
 export function computeOrderTotals(
-	lines: readonly Pick<OrderLine, 'lineTotal'>[],
-	taxRatePercent: number
-): Pick<Order, 'subtotal' | 'taxTotal' | 'total'> {
+	lines: readonly Pick<OrderLine, 'lineTotal'>[]
+): Pick<Order, 'subtotal' | 'total'> {
 	const subtotal = lines.reduce((sum, line) => sum + Math.max(0, line.lineTotal), 0);
-	const taxTotal = Math.round((subtotal * Math.max(0, taxRatePercent)) / 100);
-	return { subtotal, taxTotal, total: subtotal + taxTotal };
+	return { subtotal, total: subtotal };
 }
 
 /** Business rule: may the order be cancelled? */

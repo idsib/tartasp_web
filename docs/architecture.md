@@ -67,8 +67,9 @@ Invariantes defendidos en la base de datos (no solo en la app):
    saldos se recalculan solo por el trigger `apply_stock_movement()`.
 3. **Máquina de estados de pedidos**: `valid_order_transition()` + trigger
    espejo de `canTransition()` en `src/lib/domain/orders/order.ts`.
-4. **Totales derivados**: `line_total`, `subtotal/tax_total/total` y
-   `paid_total` los recalculan triggers; el cliente no los envía.
+4. **Totales derivados**: `line_total`, `subtotal/total` y `paid_total` los
+   recalculan triggers; el cliente no los envía. Los pedidos no llevan IVA:
+   `tax_total` queda a cero (migración 0011).
 5. **Una receta activa por producto** (índice único parcial).
 6. **Códigos de documento sin huecos** (`next_code()` con secuencias PG).
 

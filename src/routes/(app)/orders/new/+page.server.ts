@@ -118,7 +118,7 @@ export const actions: Actions = {
 					name,
 					kind: 'other',
 					price: line.unitPrice,
-					tax_rate: 10,
+					tax_rate: 0,
 					batch_size: 1,
 					active: true
 				})

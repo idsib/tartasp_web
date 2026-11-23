@@ -42,9 +42,9 @@ describe('orders', () => {
 		expect(computeLineTotal({ unitPrice: 1000, quantity: 1, discountPercent: 150 })).toBe(0);
 	});
 
-	it('derives order totals from the lines', () => {
-		const totals = computeOrderTotals([{ lineTotal: 1000 }, { lineTotal: 2000 }], 10);
-		expect(totals).toEqual({ subtotal: 3000, taxTotal: 300, total: 3300 });
+	it('derives order totals from the lines, without IVA', () => {
+		const totals = computeOrderTotals([{ lineTotal: 1000 }, { lineTotal: 2000 }]);
+		expect(totals).toEqual({ subtotal: 3000, total: 3000 });
 	});
 
 	it('allows only legal status transitions', () => {

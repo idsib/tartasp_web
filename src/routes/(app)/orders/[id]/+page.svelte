@@ -249,10 +249,6 @@
 					<dt class="text-chocolate-500">Subtotal</dt>
 					<dd class="text-chocolate-900 tabular-nums">{formatMoney(order.subtotal)}</dd>
 				</div>
-				<div class="flex justify-between">
-					<dt class="text-chocolate-500">IVA</dt>
-					<dd class="text-chocolate-900 tabular-nums">{formatMoney(order.tax_total)}</dd>
-				</div>
 				<div class="flex justify-between font-semibold">
 					<dt class="text-chocolate-900">Total</dt>
 					<dd class="text-chocolate-900 tabular-nums">{formatMoney(order.total)}</dd>
