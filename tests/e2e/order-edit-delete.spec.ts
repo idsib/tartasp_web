@@ -9,6 +9,12 @@ const AUTHENTICATED = process.env.E2E_AUTH === '1';
 test.skip(!AUTHENTICATED, 'Needs a real Supabase project: run with E2E_AUTH=1');
 
 test('an order can be edited and deleted', async ({ page }) => {
+	// Unique per run and per project: the two Playwright projects (desktop and
+	// mobile) run in parallel against the same database.
+	const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+	const customerName = `Cliente E2E ${suffix}`;
+	const productName = `Tarta E2E ${suffix}`;
+
 	// The UI must confirm in-page, never with `window.confirm`/`window.alert`.
 	let browserDialogs = 0;
 	page.on('dialog', async (dialog) => {
@@ -24,8 +30,8 @@ test('an order can be edited and deleted', async ({ page }) => {
 
 	// --- Create ------------------------------------------------------------
 	await page.goto('/orders/new');
-	await page.getByLabel('Nombre').fill('Cliente E2E');
-	await page.getByLabel('Producto').fill('Tarta E2E');
+	await page.getByLabel('Nombre').fill(customerName);
+	await page.getByLabel('Producto').fill(productName);
 	await page.getByLabel('Cantidad').fill('2');
 	await page.getByLabel('Precio ud.').fill('10');
 	await page.getByRole('button', { name: 'Registrar pedido' }).click();
@@ -58,28 +64,33 @@ test('an order can be edited and deleted', async ({ page }) => {
 	await page.goto('/orders/customers');
 	await expect(page.getByRole('heading', { name: 'Clientes' })).toBeVisible();
 
-	const customerRow = page.locator('li').filter({ hasText: 'Cliente E2E' }).first();
+	const customerRow = page.locator('li').filter({ hasText: customerName }).first();
 	await expect(customerRow).toBeVisible({ timeout: 25_000 });
 	await expect(customerRow).toContainText('1 pedido');
 	await customerRow.getByRole('button', { name: 'Eliminar' }).click();
 
 	const deleteCustomerDialog = page.getByRole('alertdialog');
 	await expect(deleteCustomerDialog).toBeVisible();
-	await expect(deleteCustomerDialog).toContainText('Cliente E2E');
+	await expect(deleteCustomerDialog).toContainText(customerName);
 	await expect(deleteCustomerDialog).toContainText('1 pedido');
 	await deleteCustomerDialog.getByRole('button', { name: 'Sí, eliminar' }).click();
 
-	await expect(page).toHaveURL(/\/orders\/customers\?deleted=Cliente/, { timeout: 25_000 });
-	await expect(page.getByText('Cliente E2E eliminado.')).toBeVisible({ timeout: 25_000 });
-	await expect(page.locator('li').filter({ hasText: 'Cliente E2E' })).toHaveCount(0, {
+	await expect(page).toHaveURL(
+		new RegExp(`/orders/customers\\?deleted=${encodeURIComponent(customerName)}`),
+		{
+			timeout: 25_000
+		}
+	);
+	await expect(page.getByText(`${customerName} eliminado.`)).toBeVisible({ timeout: 25_000 });
+	await expect(page.locator('li').filter({ hasText: customerName })).toHaveCount(0, {
 		timeout: 25_000
 	});
 
 	// The historical order keeps the name and can still be edited.
 	await page.goto(`/orders/${orderId}`);
-	await expect(page.getByText('Cliente E2E')).toBeVisible({ timeout: 25_000 });
+	await expect(page.getByText(customerName)).toBeVisible({ timeout: 25_000 });
 	await page.getByRole('link', { name: 'Editar' }).click();
-	await expect(page.getByLabel('Cliente').locator('option:checked')).toHaveText(/Cliente E2E/);
+	await expect(page.getByLabel('Cliente').locator('option:checked')).toHaveText(customerName);
 	await page.getByLabel('Cantidad').fill('4');
 	await page.getByRole('button', { name: 'Guardar cambios' }).click();
 	await expect(page).toHaveURL(new RegExp(`/orders/${orderId}\\?updated=1`), { timeout: 25_000 });

@@ -64,30 +64,34 @@
 		// Click on the backdrop (dispatched to the dialog itself).
 		if (event.target === dialog && !busy) oncancel();
 	}}
-	class="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-2xl border border-cream-300 bg-white p-5 text-chocolate-900 shadow-xl backdrop:bg-chocolate-950/40 dark:bg-cream-100"
+	class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-cream-300 bg-white p-0 text-chocolate-900 shadow-xl backdrop:bg-chocolate-950/40 dark:bg-cream-100"
 >
-	<h2 id={titleId} class="text-base font-semibold text-chocolate-900">{title}</h2>
-	<p id={descriptionId} class="mt-2 text-sm text-chocolate-600">{description}</p>
+	<!-- The padding lives on this inner box: clicks on it must not count as
+	     backdrop clicks, or brushing the dialog edge would dismiss it. -->
+	<div class="max-h-[85dvh] overflow-auto p-5">
+		<h2 id={titleId} class="text-base font-semibold text-chocolate-900">{title}</h2>
+		<p id={descriptionId} class="mt-2 text-sm text-chocolate-600">{description}</p>
 
-	{#if error}
-		<p
-			class="mt-3 rounded-lg bg-status-danger/15 px-3 py-2 text-sm text-status-danger"
-			role="alert"
-		>
-			{error}
-		</p>
-	{/if}
-
-	<div class="mt-5 flex justify-end gap-2">
-		<Button variant="secondary" onclick={oncancel} disabled={busy}>{cancelLabel}</Button>
-		{#if confirmForm}
-			<Button type="submit" form={confirmForm} variant={confirmVariant} loading={busy}>
-				{confirmLabel}
-			</Button>
-		{:else}
-			<Button variant={confirmVariant} onclick={onconfirm} loading={busy}>
-				{confirmLabel}
-			</Button>
+		{#if error}
+			<p
+				class="mt-3 rounded-lg bg-status-danger/15 px-3 py-2 text-sm text-status-danger"
+				role="alert"
+			>
+				{error}
+			</p>
 		{/if}
+
+		<div class="mt-5 flex justify-end gap-2">
+			<Button variant="secondary" onclick={oncancel} disabled={busy}>{cancelLabel}</Button>
+			{#if confirmForm}
+				<Button type="submit" form={confirmForm} variant={confirmVariant} loading={busy}>
+					{confirmLabel}
+				</Button>
+			{:else}
+				<Button variant={confirmVariant} onclick={onconfirm} loading={busy}>
+					{confirmLabel}
+				</Button>
+			{/if}
+		</div>
 	</div>
 </dialog>
