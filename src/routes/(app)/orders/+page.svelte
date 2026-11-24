@@ -140,12 +140,20 @@
 				<span class="font-semibold text-chocolate-900">{formatMoney(totalPending)}</span>
 			</p>
 		</div>
-		<a
-			href={resolve('orders/new')}
-			class="inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400"
-		>
-			+ Nuevo
-		</a>
+		<div class="flex shrink-0 items-center gap-2">
+			<a
+				href={resolve('orders/customers')}
+				class="inline-flex h-11 items-center justify-center rounded-lg bg-chocolate-100 px-3 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200"
+			>
+				Clientes
+			</a>
+			<a
+				href={resolve('orders/new')}
+				class="inline-flex h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400"
+			>
+				+ Nuevo
+			</a>
+		</div>
 	</div>
 
 	{#if !loaded}

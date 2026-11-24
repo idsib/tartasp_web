@@ -320,6 +320,12 @@
 					</option>
 				{/each}
 			</Select>
+			<a
+				href={resolve('orders/customers')}
+				class="mt-2 inline-block text-xs font-medium text-brand-600 hover:text-brand-700"
+			>
+				Gestionar clientes
+			</a>
 		{:else}
 			<div class="flex flex-col gap-3">
 				<Input label="Nombre" bind:value={customerName} required placeholder="María García" />

@@ -29,6 +29,8 @@ export type CustomerRow = {
 	address: string | null;
 	tax_id: string | null;
 	notes: string | null;
+	/** Soft delete: hidden from pickers, still shown on historical orders. */
+	deleted_at: string | null;
 	created_at: string;
 	updated_at: string;
 };
@@ -93,6 +95,12 @@ export type ProductRow = {
 export type OrderOverview = {
 	order: OrderRow;
 	customer: CustomerRow | null;
+};
+
+export type CustomerOverview = {
+	customer: CustomerRow;
+	/** Non-deleted orders, used to warn before deleting a customer. */
+	orderCount: number;
 };
 
 export type OrderDetail = {
@@ -174,6 +182,27 @@ export function watchOrderDetail(orderId: string) {
 	});
 }
 
+/** Active customers with their order count, for the customer management screen. */
+export function watchCustomersOverview() {
+	return liveQuery<CustomerOverview[]>(async () => {
+		const [customers, orders] = await Promise.all([
+			customersTable.toArray(),
+			ordersTable.toArray()
+		]);
+
+		const counts = new Map<string, number>();
+		for (const order of orders) {
+			if (order.deleted_at) continue;
+			counts.set(order.customer_id, (counts.get(order.customer_id) ?? 0) + 1);
+		}
+
+		return customers
+			.filter((customer) => !customer.deleted_at)
+			.map((customer) => ({ customer, orderCount: counts.get(customer.id) ?? 0 }))
+			.sort((a, b) => a.customer.name.localeCompare(b.customer.name));
+	});
+}
+
 /** Customers and products available for the "new order" form. */
 export function watchOrderFormData() {
 	return liveQuery(async () => {
@@ -182,7 +211,9 @@ export function watchOrderFormData() {
 			productsTable.toArray()
 		]);
 		return {
-			customers: customers.sort((a, b) => a.name.localeCompare(b.name)),
+			customers: customers
+				.filter((customer) => !customer.deleted_at)
+				.sort((a, b) => a.name.localeCompare(b.name)),
 			products: products
 				.filter((product) => product.active)
 				.sort((a, b) => a.name.localeCompare(b.name))

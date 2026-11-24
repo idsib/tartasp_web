@@ -9,7 +9,12 @@ const AUTHENTICATED = process.env.E2E_AUTH === '1';
 test.skip(!AUTHENTICATED, 'Needs a real Supabase project: run with E2E_AUTH=1');
 
 test('an order can be edited and deleted', async ({ page }) => {
-	page.on('dialog', (dialog) => dialog.accept());
+	// The UI must confirm in-page, never with `window.confirm`/`window.alert`.
+	let browserDialogs = 0;
+	page.on('dialog', async (dialog) => {
+		browserDialogs += 1;
+		await dialog.dismiss();
+	});
 
 	await page.goto('/login');
 	await page.getByLabel('Email').fill(EMAIL);
@@ -49,8 +54,43 @@ test('an order can be edited and deleted', async ({ page }) => {
 	await expect(page.getByText('30,00 €').first()).toBeVisible({ timeout: 25_000 });
 	await expect(page.getByText('3 × 10,00 €')).toBeVisible();
 
-	// --- Delete ------------------------------------------------------------
+	// --- Delete customer (while the order still exists) --------------------
+	await page.goto('/orders/customers');
+	await expect(page.getByRole('heading', { name: 'Clientes' })).toBeVisible();
+
+	const customerRow = page.locator('li').filter({ hasText: 'Cliente E2E' }).first();
+	await expect(customerRow).toBeVisible({ timeout: 25_000 });
+	await expect(customerRow).toContainText('1 pedido');
+	await customerRow.getByRole('button', { name: 'Eliminar' }).click();
+
+	const deleteCustomerDialog = page.getByRole('alertdialog');
+	await expect(deleteCustomerDialog).toBeVisible();
+	await expect(deleteCustomerDialog).toContainText('Cliente E2E');
+	await expect(deleteCustomerDialog).toContainText('1 pedido');
+	await deleteCustomerDialog.getByRole('button', { name: 'Sí, eliminar' }).click();
+
+	await expect(page).toHaveURL(/\/orders\/customers\?deleted=Cliente/, { timeout: 25_000 });
+	await expect(page.getByText('Cliente E2E eliminado.')).toBeVisible({ timeout: 25_000 });
+	await expect(page.locator('li').filter({ hasText: 'Cliente E2E' })).toHaveCount(0, {
+		timeout: 25_000
+	});
+
+	// The historical order keeps the name and can still be edited.
+	await page.goto(`/orders/${orderId}`);
+	await expect(page.getByText('Cliente E2E')).toBeVisible({ timeout: 25_000 });
+	await page.getByRole('link', { name: 'Editar' }).click();
+	await expect(page.getByLabel('Cliente').locator('option:checked')).toHaveText(/Cliente E2E/);
+	await page.getByLabel('Cantidad').fill('4');
+	await page.getByRole('button', { name: 'Guardar cambios' }).click();
+	await expect(page).toHaveURL(new RegExp(`/orders/${orderId}\\?updated=1`), { timeout: 25_000 });
+	await expect(page.getByText('40,00 €').first()).toBeVisible({ timeout: 25_000 });
+
+	// --- Delete order ------------------------------------------------------
 	await page.getByRole('button', { name: 'Eliminar pedido' }).click();
+	const deleteOrderDialog = page.getByRole('alertdialog');
+	await expect(deleteOrderDialog).toBeVisible();
+	await deleteOrderDialog.getByRole('button', { name: 'Sí, eliminar' }).click();
+
 	await expect(page).toHaveURL(new RegExp(`/orders\\?deleted=${code}`), { timeout: 25_000 });
 	await expect(page.getByText(`Pedido ${code} eliminado.`)).toBeVisible({ timeout: 25_000 });
 
@@ -62,4 +102,6 @@ test('an order can be edited and deleted', async ({ page }) => {
 	// And the detail page says it was deleted, not that it never arrived.
 	await page.goto(`/orders/${orderId}`);
 	await expect(page.getByText('Este pedido está eliminado.')).toBeVisible({ timeout: 25_000 });
+
+	expect(browserDialogs).toBe(0);
 });

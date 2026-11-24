@@ -279,6 +279,7 @@ export type Database = {
 					address: string | null;
 					tax_id: string | null;
 					notes: string | null;
+					deleted_at: string | null;
 					created_at: string;
 					updated_at: string;
 				};

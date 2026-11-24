@@ -8,6 +8,7 @@
 	import Input from '#lib/components/ui/input.svelte';
 	import Select from '#lib/components/ui/select.svelte';
 	import MoneyInput from '#lib/components/ui/money-input.svelte';
+	import ConfirmDialog from '#lib/components/ui/confirm-dialog.svelte';
 	import OrderStatus from '#lib/components/orders/order-status.svelte';
 	import {
 		ORDER_STATUS_ACTION,
@@ -23,7 +24,11 @@
 	import { sync } from '#lib/stores/sync.svelte.js';
 	import { formatMoney, parseAmountToCents } from '#lib/core/money.js';
 	import { formatDateLabel, formatTimestamp, relativeDayLabel } from '#lib/core/dates.js';
-	import { nextStatuses, type PaymentMethod } from '#lib/domain/orders/order.js';
+	import {
+		nextStatuses,
+		type OrderStatus as OrderStatusValue,
+		type PaymentMethod
+	} from '#lib/domain/orders/order.js';
 	import type { PageProps } from './$types';
 
 	/**
@@ -51,6 +56,11 @@
 	let paymentError = $state<string | null>(null);
 	let savingPayment = $state(false);
 	let statusBusy = $state(false);
+	let statusError = $state<string | null>(null);
+	let confirmingCancel = $state(false);
+	let confirmingDelete = $state(false);
+	let deleting = $state(false);
+	let deleteError = $state<string | null>(null);
 
 	const PAYMENT_METHODS = Object.entries(PAYMENT_METHOD_LABEL) as [PaymentMethod, string][];
 
@@ -116,19 +126,28 @@
 		}
 	}
 
-	async function advance(status: Parameters<typeof changeOrderStatus>[1]) {
+	async function applyStatus(status: OrderStatusValue) {
 		if (!detail) return;
-		if (status === 'cancelled' && !window.confirm('¿Cancelar este pedido?')) return;
-
 		statusBusy = true;
+		statusError = null;
 		try {
 			await changeOrderStatus(detail.order, status);
 			void sync.sync();
 		} catch (error) {
-			window.alert(error instanceof Error ? error.message : 'No se pudo cambiar el estado.');
+			statusError =
+				error instanceof Error ? error.message : 'No se pudo cambiar el estado del pedido.';
 		} finally {
 			statusBusy = false;
 		}
+	}
+
+	function advance(status: OrderStatusValue) {
+		// Cancelling is irreversible: ask in-page instead of window.confirm.
+		if (status === 'cancelled') {
+			confirmingCancel = true;
+			return;
+		}
+		void applyStatus(status);
 	}
 </script>
 
@@ -189,15 +208,6 @@
 				<OrderStatus status={order.status} />
 			</div>
 		</div>
-
-		{#if form?.error}
-			<p
-				class="mb-3 rounded-lg bg-status-danger/15 px-3 py-2 text-sm text-status-danger"
-				role="alert"
-			>
-				{form.error}
-			</p>
-		{/if}
 
 		<!-- Cliente y entrega ---------------------------------------------------- -->
 		<Card class="mb-3 p-4">
@@ -377,6 +387,9 @@
 				<p class="mt-2 text-[11px] text-chocolate-400">
 					Los cambios de estado se guardan en el dispositivo y se sincronizan solos.
 				</p>
+				{#if statusError}
+					<p class="mt-2 text-xs text-status-danger" role="alert">{statusError}</p>
+				{/if}
 			</Card>
 		{/if}
 
@@ -387,26 +400,79 @@
 				<p class="mb-3 text-xs text-chocolate-500">
 					Dejará de aparecer en la lista de pedidos. Los cobros y el historial se conservan.
 				</p>
+
 				<form
+					id="delete-order-form"
 					method="POST"
 					action="?/delete"
-					use:enhance={({ cancel }) => {
-						if (!window.confirm(`¿Eliminar el pedido ${order.code}?`)) {
-							cancel();
-							return;
-						}
+					use:enhance={() => {
+						deleting = true;
+						deleteError = null;
 						return async ({ result, update }) => {
 							if (result.type === 'redirect') await sync.sync();
-							await update();
+							deleting = false;
+							if (result.type === 'failure') {
+								await update();
+							} else if (result.type === 'error') {
+								deleteError = 'No se pudo eliminar el pedido. Inténtalo de nuevo.';
+								await update();
+							} else {
+								confirmingDelete = false;
+								await update();
+							}
 						};
 					}}
 				>
-					<Button type="submit" variant="danger" disabled={!sync.online}>Eliminar pedido</Button>
+					<Button
+						type="button"
+						variant="danger"
+						disabled={!sync.online}
+						onclick={() => {
+							deleteError = null;
+							confirmingDelete = true;
+						}}
+					>
+						Eliminar pedido
+					</Button>
 				</form>
+
 				{#if !sync.online}
 					<p class="mt-2 text-xs text-chocolate-500">Necesitas conexión para eliminar un pedido.</p>
 				{/if}
 			</Card>
+
+			<ConfirmDialog
+				open={confirmingDelete}
+				title={`¿Eliminar el pedido ${order.code}?`}
+				description="Desaparecerá de la lista de pedidos en todos los dispositivos. Los cobros y el historial se conservan."
+				confirmLabel="Sí, eliminar"
+				confirmForm="delete-order-form"
+				busy={deleting}
+				error={deleteError ?? form?.error ?? null}
+				oncancel={() => {
+					if (deleting) return;
+					confirmingDelete = false;
+					deleteError = null;
+				}}
+			/>
 		{/if}
+	{/if}
+
+	{#if detail}
+		<ConfirmDialog
+			open={confirmingCancel}
+			title="¿Cancelar este pedido?"
+			description="Quedará cancelado y no se podrá editar ni volver a cambiar de estado."
+			confirmLabel="Sí, cancelar"
+			busy={statusBusy}
+			onconfirm={() => {
+				confirmingCancel = false;
+				void applyStatus('cancelled');
+			}}
+			oncancel={() => {
+				if (statusBusy) return;
+				confirmingCancel = false;
+			}}
+		/>
 	{/if}
 </main>

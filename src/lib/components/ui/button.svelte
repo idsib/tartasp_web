@@ -11,6 +11,7 @@
 		disabled = false,
 		loading = false,
 		fullWidth = false,
+		form,
 		onclick,
 		children
 	}: {
@@ -20,6 +21,8 @@
 		disabled?: boolean;
 		loading?: boolean;
 		fullWidth?: boolean;
+		/** Associates the button with a form elsewhere in the document. */
+		form?: string;
 		onclick?: (event: MouseEvent) => void;
 		children: Snippet;
 	} = $props();
@@ -47,6 +50,7 @@
 
 <button
 	{type}
+	{form}
 	class="inline-flex items-center justify-center gap-2 rounded-lg font-medium
 	       transition-colors duration-[--duration-fast] select-none
 	       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600
