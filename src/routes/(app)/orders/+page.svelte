@@ -28,6 +28,7 @@
 
 	const reference = today();
 	const createdCode = $derived(page.url.searchParams.get('created'));
+	const deletedCode = $derived(page.url.searchParams.get('deleted'));
 
 	/** Deliveries still ahead of us, soonest first. */
 	const upcoming = $derived(
@@ -93,6 +94,23 @@
 			role="status"
 		>
 			<p>Pedido <strong class="font-semibold">{createdCode}</strong> registrado correctamente.</p>
+			<button
+				type="button"
+				class="shrink-0 font-medium"
+				onclick={dismissBanner}
+				aria-label="Cerrar"
+			>
+				✕
+			</button>
+		</div>
+	{/if}
+
+	{#if deletedCode}
+		<div
+			class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-chocolate-100 px-3 py-2 text-sm text-chocolate-700"
+			role="status"
+		>
+			<p>Pedido <strong class="font-semibold">{deletedCode}</strong> eliminado.</p>
 			<button
 				type="button"
 				class="shrink-0 font-medium"

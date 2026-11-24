@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import { enhance } from '$app/forms';
 	import TopBar from '#lib/components/layout/top-bar.svelte';
 	import Card from '#lib/components/ui/card.svelte';
 	import Button from '#lib/components/ui/button.svelte';
@@ -17,7 +18,7 @@
 		watchOrderDetail,
 		recordPayment,
 		changeOrderStatus,
-		type OrderDetail
+		type OrderDetailResult
 	} from '#lib/client/orders/repository.js';
 	import { sync } from '#lib/stores/sync.svelte.js';
 	import { formatMoney, parseAmountToCents } from '#lib/core/money.js';
@@ -33,12 +34,16 @@
 	 * their own, so the screen works with no signal.
 	 */
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	const orderId = $derived(page.params.id ?? '');
 
-	let detail = $state<OrderDetail | null>(null);
+	let result = $state<OrderDetailResult | null>(null);
 	let loaded = $state(false);
+	const detail = $derived(result?.state === 'ok' ? result.detail : null);
+
+	/** Deleting is a permissioned operation; the server checks it too. */
+	const canDelete = $derived(data.user.permissions.includes('orders.cancel'));
 
 	let amount = $state('');
 	let method = $state('cash');
@@ -55,7 +60,7 @@
 
 		const subscription = watchOrderDetail(id).subscribe({
 			next: (value) => {
-				detail = value;
+				result = value;
 				loaded = true;
 			},
 			error: (error) => {
@@ -136,6 +141,16 @@
 <main class="mx-auto max-w-2xl px-4 py-4 pb-24">
 	{#if !loaded}
 		<p class="py-8 text-center text-sm text-chocolate-500">Cargando pedido…</p>
+	{:else if result?.state === 'deleted'}
+		<div class="py-8 text-center">
+			<p class="text-sm font-medium text-chocolate-700">Este pedido está eliminado.</p>
+			<a
+				href={resolve('orders')}
+				class="mt-4 inline-flex h-11 items-center justify-center rounded-lg bg-chocolate-100 px-4 text-sm font-medium text-chocolate-900"
+			>
+				Volver a pedidos
+			</a>
+		</div>
 	{:else if !detail}
 		<div class="py-8 text-center">
 			<p class="text-sm font-medium text-chocolate-700">
@@ -162,8 +177,27 @@
 			>
 				← Pedidos
 			</a>
-			<OrderStatus status={order.status} />
+			<div class="flex items-center gap-2">
+				{#if order.status !== 'cancelled'}
+					<a
+						href={resolve('/(app)/orders/[id]/edit', { id: order.id })}
+						class="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-chocolate-700 hover:bg-chocolate-100"
+					>
+						Editar
+					</a>
+				{/if}
+				<OrderStatus status={order.status} />
+			</div>
 		</div>
+
+		{#if form?.error}
+			<p
+				class="mb-3 rounded-lg bg-status-danger/15 px-3 py-2 text-sm text-status-danger"
+				role="alert"
+			>
+				{form.error}
+			</p>
+		{/if}
 
 		<!-- Cliente y entrega ---------------------------------------------------- -->
 		<Card class="mb-3 p-4">
@@ -343,6 +377,35 @@
 				<p class="mt-2 text-[11px] text-chocolate-400">
 					Los cambios de estado se guardan en el dispositivo y se sincronizan solos.
 				</p>
+			</Card>
+		{/if}
+
+		<!-- Eliminar ------------------------------------------------------------- -->
+		{#if canDelete}
+			<Card class="mt-3 p-4">
+				<h2 class="mb-1 text-sm font-semibold text-chocolate-900">Eliminar pedido</h2>
+				<p class="mb-3 text-xs text-chocolate-500">
+					Dejará de aparecer en la lista de pedidos. Los cobros y el historial se conservan.
+				</p>
+				<form
+					method="POST"
+					action="?/delete"
+					use:enhance={({ cancel }) => {
+						if (!window.confirm(`¿Eliminar el pedido ${order.code}?`)) {
+							cancel();
+							return;
+						}
+						return async ({ result, update }) => {
+							if (result.type === 'redirect') await sync.sync();
+							await update();
+						};
+					}}
+				>
+					<Button type="submit" variant="danger" disabled={!sync.online}>Eliminar pedido</Button>
+				</form>
+				{#if !sync.online}
+					<p class="mt-2 text-xs text-chocolate-500">Necesitas conexión para eliminar un pedido.</p>
+				{/if}
 			</Card>
 		{/if}
 	{/if}

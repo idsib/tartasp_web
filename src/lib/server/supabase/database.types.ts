@@ -303,6 +303,7 @@ export type Database = {
 					paid_total: number;
 					delivered_at: string | null;
 					cancelled_at: string | null;
+					deleted_at: string | null;
 					created_by: string | null;
 					created_at: string;
 					updated_at: string;
@@ -321,6 +322,7 @@ export type Database = {
 					discount_percent: number;
 					line_total: number;
 					notes: string | null;
+					deleted_at: string | null;
 					created_at: string;
 					updated_at: string;
 				};
@@ -548,6 +550,19 @@ export type Database = {
 			next_code: {
 				Args: { sequence_name: string; prefix: string };
 				Returns: string;
+			};
+			update_order_details: {
+				Args: {
+					p_order_id: string;
+					p_customer_id: string;
+					p_channel: 'phone' | 'whatsapp' | 'web' | 'walk_in' | 'other';
+					p_delivery_date: string;
+					p_delivery_slot: string;
+					p_delivery_address: string;
+					p_notes: string;
+					p_lines: unknown;
+				};
+				Returns: undefined;
 			};
 		};
 		Enums: Record<string, never>;

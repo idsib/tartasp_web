@@ -49,6 +49,8 @@ export type OrderRow = {
 	paid_total: number;
 	delivered_at: string | null;
 	cancelled_at: string | null;
+	/** Soft delete: the row stays for the audit trail but disappears from the app. */
+	deleted_at: string | null;
 	created_by: string | null;
 	created_at: string;
 	updated_at: string;
@@ -63,6 +65,7 @@ export type OrderLineRow = {
 	discount_percent: number;
 	line_total: number;
 	notes: string | null;
+	deleted_at: string | null;
 	created_at: string;
 	updated_at: string;
 };
@@ -101,6 +104,16 @@ export type OrderDetail = {
 	productNames: Map<string, string>;
 };
 
+/**
+ * Result of watching one order.
+ *
+ * `deleted` is separate from `missing` on purpose: a soft-deleted order is in
+ * the cache but must not be rendered, and the screen says so instead of
+ * pretending it never arrived on this device.
+ */
+export type OrderDetailResult =
+	{ state: 'ok'; detail: OrderDetail } | { state: 'deleted' } | { state: 'missing' };
+
 const ordersTable = db.orders as unknown as EntityTable<OrderRow, 'id'>;
 const customersTable = db.customers as unknown as EntityTable<CustomerRow, 'id'>;
 const orderLinesTable = db.order_lines as unknown as EntityTable<OrderLineRow, 'id'>;
@@ -128,6 +141,7 @@ export function watchOrdersOverview() {
 		const reference = today();
 
 		return orders
+			.filter((order) => !order.deleted_at)
 			.map<OrderOverview>((order) => ({ order, customer: byId.get(order.customer_id) ?? null }))
 			.sort((a, b) => compareOrders(a.order, b.order, reference));
 	});
@@ -135,9 +149,10 @@ export function watchOrdersOverview() {
 
 /** Live detail for one order: customer, lines, payments and product names. */
 export function watchOrderDetail(orderId: string) {
-	return liveQuery(async () => {
+	return liveQuery<OrderDetailResult>(async () => {
 		const order = await ordersTable.get(orderId);
-		if (!order) return null;
+		if (!order) return { state: 'missing' };
+		if (order.deleted_at) return { state: 'deleted' };
 
 		const [customer, lines, payments, products] = await Promise.all([
 			customersTable.get(order.customer_id),
@@ -149,11 +164,13 @@ export function watchOrderDetail(orderId: string) {
 		const detail: OrderDetail = {
 			order,
 			customer: customer ?? null,
-			lines: lines.sort((a, b) => a.created_at.localeCompare(b.created_at)),
+			lines: lines
+				.filter((line) => !line.deleted_at)
+				.sort((a, b) => a.created_at.localeCompare(b.created_at)),
 			payments: payments.sort((a, b) => a.paid_at.localeCompare(b.paid_at)),
 			productNames: new Map(products.map((product) => [product.id, product.name]))
 		};
-		return detail;
+		return { state: 'ok', detail };
 	});
 }
 

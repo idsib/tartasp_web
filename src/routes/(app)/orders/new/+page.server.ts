@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createOrderInputSchema } from '#lib/schemas/orders.js';
+import { resolveCustomer, resolveOrderLines } from '#lib/server/orders/resolve.js';
 import type { Actions } from './$types';
 
 /**
@@ -50,87 +51,16 @@ export const actions: Actions = {
 		if (!canWrite) return fail(403, { error: 'Tu usuario no tiene permiso para crear pedidos.' });
 
 		// --- Customer -------------------------------------------------------
-		let customerId = input.customerId ?? null;
-		if (customerId) {
-			const { data: existing, error } = await supabase
-				.from('customers')
-				.select('id')
-				.eq('id', customerId)
-				.maybeSingle();
-			if (error) return fail(500, { error: `No se pudo leer el cliente: ${error.message}` });
-			if (!existing) customerId = null;
-		}
-
-		if (!customerId) {
-			const name = input.customerName?.trim();
-			if (!name) return fail(400, { error: 'Escribe el nombre del cliente.' });
-
-			const { data: created, error } = await supabase
-				.from('customers')
-				.insert({
-					name,
-					kind: 'individual',
-					phone: input.customerPhone?.trim() || null,
-					email: input.customerEmail?.trim() || null,
-					address: input.deliveryAddress?.trim() || null
-				})
-				.select('id')
-				.single();
-			if (error || !created) {
-				return fail(400, {
-					error: `No se pudo crear el cliente: ${error?.message ?? 'sin respuesta'}`
-				});
-			}
-			customerId = created.id;
-		}
+		const customer = await resolveCustomer(supabase, input);
+		if (!customer.ok) return fail(customer.status, { error: customer.error });
+		const customerId = customer.value;
 
 		// --- Products (resolved before the order exists) ---------------------
 		// Doing this first means a catalog failure never leaves a half-written
 		// order behind: there is nothing to roll back yet.
-		const resolvedLines: { line: (typeof input.lines)[number]; productId: string }[] = [];
-
-		for (const line of input.lines) {
-			const name = line.description.trim();
-			const pattern = name.replace(/[%_\\]/g, '\\$&');
-			const { data: existingProduct, error: lookupError } = await supabase
-				.from('products')
-				.select('id')
-				.ilike('name', pattern)
-				.limit(1)
-				.maybeSingle();
-			if (lookupError) {
-				return fail(500, { error: `No se pudo consultar el catálogo: ${lookupError.message}` });
-			}
-
-			if (existingProduct) {
-				resolvedLines.push({ line, productId: existingProduct.id });
-				continue;
-			}
-
-			const sku = `PED-${Date.now().toString(36).toUpperCase()}-${Math.random()
-				.toString(36)
-				.slice(2, 6)
-				.toUpperCase()}`;
-			const { data: product, error } = await supabase
-				.from('products')
-				.insert({
-					sku,
-					name,
-					kind: 'other',
-					price: line.unitPrice,
-					tax_rate: 0,
-					batch_size: 1,
-					active: true
-				})
-				.select('id')
-				.single();
-			if (error || !product) {
-				return fail(400, {
-					error: `No se pudo dar de alta "${name}": ${error?.message ?? 'sin respuesta'}`
-				});
-			}
-			resolvedLines.push({ line, productId: product.id });
-		}
+		const resolved = await resolveOrderLines(supabase, input.lines);
+		if (!resolved.ok) return fail(resolved.status, { error: resolved.error });
+		const resolvedLines = resolved.value;
 
 		// --- Document code (gap-free, server-assigned) -----------------------
 		const { data: code, error: codeError } = await supabase.rpc('next_code', {

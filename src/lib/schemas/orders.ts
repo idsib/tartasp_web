@@ -77,6 +77,12 @@ export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
  * exist yet, so the bakery can take an order before the catalog is populated.
  */
 export const createOrderLineSchema = z.object({
+	/**
+	 * Known catalog product. The edit form carries it so a renamed product does
+	 * not turn into a second product row; when it is absent the line is matched
+	 * (or created) by description.
+	 */
+	productId: z.string().uuid().optional(),
 	description: z.string().trim().min(1, 'Describe el producto').max(200),
 	quantity: z
 		.number({ message: 'Cantidad requerida' })
@@ -95,28 +101,45 @@ export const createOrderPaymentSchema = z.object({
 	reference: z.string().trim().max(200).optional()
 });
 
-export const createOrderInputSchema = z
-	.object({
-		/** Existing customer, or null/undefined to create one from the fields below. */
-		customerId: z.string().uuid().nullish(),
-		customerName: z.string().trim().max(200).optional(),
-		customerPhone: z.string().trim().max(50).optional(),
-		customerEmail: z.union([z.literal(''), z.email().max(200)]).optional(),
-		channel: orderChannelSchema,
-		deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha de entrega invalida'),
-		deliverySlot: z.string().trim().max(40).optional(),
-		deliveryAddress: z.string().trim().max(500).optional(),
-		notes: z.string().trim().max(2000).optional(),
-		lines: z.array(createOrderLineSchema).min(1, 'Un pedido necesita al menos una linea').max(50),
-		/** Deposits/collections taken at order time. */
-		payments: z.array(createOrderPaymentSchema).max(10).default([])
-	})
-	.refine((value) => Boolean(value.customerId) || Boolean(value.customerName), {
-		message: 'Elige un cliente o escribe su nombre',
-		path: ['customerName']
-	});
+const orderFormSchema = z.object({
+	/** Existing customer, or null/undefined to create one from the fields below. */
+	customerId: z.string().uuid().nullish(),
+	customerName: z.string().trim().max(200).optional(),
+	customerPhone: z.string().trim().max(50).optional(),
+	customerEmail: z.union([z.literal(''), z.email().max(200)]).optional(),
+	channel: orderChannelSchema,
+	deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha de entrega invalida'),
+	deliverySlot: z.string().trim().max(40).optional(),
+	deliveryAddress: z.string().trim().max(500).optional(),
+	notes: z.string().trim().max(2000).optional(),
+	lines: z.array(createOrderLineSchema).min(1, 'Un pedido necesita al menos una linea').max(50),
+	/** Deposits/collections taken at order time. */
+	payments: z.array(createOrderPaymentSchema).max(10).default([])
+});
+
+const customerIsPresent = (value: { customerId?: string | null; customerName?: string }) =>
+	Boolean(value.customerId) || Boolean(value.customerName);
+
+const customerIsPresentIssue = {
+	message: 'Elige un cliente o escribe su nombre',
+	path: ['customerName']
+};
+
+export const createOrderInputSchema = orderFormSchema.refine(
+	customerIsPresent,
+	customerIsPresentIssue
+);
+
+/**
+ * Editing an existing order. Payments are recorded from the order detail, not
+ * here: a correction to the collection history is a separate concern.
+ */
+export const updateOrderInputSchema = orderFormSchema
+	.omit({ payments: true })
+	.refine(customerIsPresent, customerIsPresentIssue);
 
 export type CreateOrderInput = z.infer<typeof createOrderInputSchema>;
+export type UpdateOrderInput = z.infer<typeof updateOrderInputSchema>;
 export type CreateOrderLineInput = z.infer<typeof createOrderLineSchema>;
 export type CreateOrderPaymentInput = z.infer<typeof createOrderPaymentSchema>;
 

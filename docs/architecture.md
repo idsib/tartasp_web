@@ -44,7 +44,7 @@ cuestan. Vivir en módulos puros, sin I/O ni frameworks, significa:
 
 ## Modelo de datos
 
-Fuente de verdad: `supabase/migrations/` (9 migraciones). Los tipos TS en
+Fuente de verdad: `supabase/migrations/` (12 migraciones). Los tipos TS en
 `src/lib/server/supabase/database.types.ts` se regeneran con `npm run db:types`.
 
 Dominios y tablas:
@@ -70,8 +70,12 @@ Invariantes defendidos en la base de datos (no solo en la app):
 4. **Totales derivados**: `line_total`, `subtotal/total` y `paid_total` los
    recalculan triggers; el cliente no los envía. Los pedidos no llevan IVA:
    `tax_total` queda a cero (migración 0011).
-5. **Una receta activa por producto** (índice único parcial).
-6. **Códigos de documento sin huecos** (`next_code()` con secuencias PG).
+5. **Borrado lógico de pedidos**: `orders.deleted_at` / `order_lines.deleted_at`
+   ocultan el documento de la app en todos los dispositivos sin perder cobros ni
+   historial. Editar un pedido sustituye sus líneas en una sola transacción
+   (`update_order_details`, migración 0012).
+6. **Una receta activa por producto** (índice único parcial).
+7. **Códigos de documento sin huecos** (`next_code()` con secuencias PG).
 
 ## Seguridad
 
