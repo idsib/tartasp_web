@@ -431,8 +431,7 @@
 		</div>
 
 		<p class="mt-3 text-xs text-chocolate-500">
-			Los productos que no estén en el catálogo se dan de alta automáticamente con el nombre que
-			escribas.
+			El nombre que escribas se guarda en el pedido. No se añade nada al catálogo.
 		</p>
 	</Card>
 

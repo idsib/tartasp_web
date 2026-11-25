@@ -73,6 +73,7 @@ export const actions: Actions = {
 
 		const lines = resolved.value.map(({ line, productId }) => ({
 			product_id: productId,
+			description: line.description.trim(),
 			quantity: line.quantity,
 			unit_price: line.unitPrice,
 			discount_percent: line.discountPercent,

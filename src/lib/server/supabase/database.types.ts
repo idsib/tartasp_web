@@ -90,6 +90,8 @@ export type Database = {
 					image_url: string | null;
 					needs_cold_chain: boolean;
 					active: boolean;
+					/** Soft delete: removed from pickers, kept for history. */
+					deleted_at: string | null;
 					created_at: string;
 					updated_at: string;
 				};
@@ -317,7 +319,10 @@ export type Database = {
 				Row: {
 					id: string;
 					order_id: string;
-					product_id: string;
+					/** Convenience link to the catalog; null for one-off lines. */
+					product_id: string | null;
+					/** What the person wrote on the ticket. The source of truth. */
+					description: string;
 					quantity: number;
 					unit_price: number;
 					discount_percent: number;

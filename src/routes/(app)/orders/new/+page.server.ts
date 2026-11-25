@@ -11,9 +11,9 @@ import type { Actions } from './$types';
  * client form posts one JSON payload so the action validates the exact shape
  * the UI built, with the same zod schema the UI uses.
  *
- * Lines carry a description instead of a product id: existing products are
- * matched by name and new ones are created on the fly, which lets the bakery
- * take an order before its catalog is fully populated.
+ * Lines carry the description the person typed plus an optional catalog link.
+ * Taking an order never creates products: the catalog is managed on purpose,
+ * not as a side effect of a ticket.
  */
 export const actions: Actions = {
 	create: async ({ request, locals }) => {
@@ -106,6 +106,7 @@ export const actions: Actions = {
 			const { error: lineError } = await supabase.from('order_lines').insert({
 				order_id: order.id,
 				product_id: productId,
+				description: name,
 				quantity: line.quantity,
 				unit_price: line.unitPrice,
 				discount_percent: line.discountPercent,

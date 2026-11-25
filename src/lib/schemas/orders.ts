@@ -72,15 +72,15 @@ export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
 /**
  * "New order" payload.
  *
- * Lines reference the catalog by description instead of product id: the server
- * resolves each description against `products` and creates it when it does not
- * exist yet, so the bakery can take an order before the catalog is populated.
+ * Lines carry their own description: the name typed on the ticket is stored on
+ * the line and never creates a catalog product. A line is only linked to a
+ * product that already exists.
  */
 export const createOrderLineSchema = z.object({
 	/**
-	 * Known catalog product. The edit form carries it so a renamed product does
-	 * not turn into a second product row; when it is absent the line is matched
-	 * (or created) by description.
+	 * Known catalog product. The edit form carries it so a renamed line keeps
+	 * pointing at the same product; when it is absent the line is matched by
+	 * description but nothing is created.
 	 */
 	productId: z.string().uuid().optional(),
 	description: z.string().trim().min(1, 'Describe el producto').max(200),

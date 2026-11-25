@@ -44,7 +44,7 @@ cuestan. Vivir en módulos puros, sin I/O ni frameworks, significa:
 
 ## Modelo de datos
 
-Fuente de verdad: `supabase/migrations/` (13 migraciones). Los tipos TS en
+Fuente de verdad: `supabase/migrations/` (15 migraciones). Los tipos TS en
 `src/lib/server/supabase/database.types.ts` se regeneran con `npm run db:types`.
 
 Dominios y tablas:
@@ -70,13 +70,18 @@ Invariantes defendidos en la base de datos (no solo en la app):
 4. **Totales derivados**: `line_total`, `subtotal/total` y `paid_total` los
    recalculan triggers; el cliente no los envía. Los pedidos no llevan IVA:
    `tax_total` queda a cero (migración 0011).
-5. **Borrado lógico**: `orders.deleted_at`, `order_lines.deleted_at` y
-   `customers.deleted_at` ocultan documentos y clientes de la app en todos los
-   dispositivos sin perder cobros ni historial. Editar un pedido sustituye sus
-   líneas en una sola transacción (`update_order_details`, migración 0012); un
-   cliente eliminado sigue apareciendo en sus pedidos antiguos.
-6. **Una receta activa por producto** (índice único parcial).
-7. **Códigos de documento sin huecos** (`next_code()` con secuencias PG).
+5. **Borrado lógico**: `orders.deleted_at`, `order_lines.deleted_at`,
+   `customers.deleted_at` y `products.deleted_at` ocultan documentos, clientes
+   y productos de la app en todos los dispositivos sin perder cobros ni
+   historial. Editar un pedido sustituye sus líneas en una sola transacción
+   (`update_order_details`, migración 0012); un cliente eliminado sigue
+   apareciendo en sus pedidos antiguos.
+6. **Las líneas guardan su descripción**: escribir un producto en un pedido no
+   crea nada en el catálogo. La línea solo se enlaza a un producto existente
+   cuando el nombre coincide (`order_lines.product_id` es opcional, migración
+   0014); el nombre tecleado se conserva aunque el producto desaparezca.
+7. **Una receta activa por producto** (índice único parcial).
+8. **Códigos de documento sin huecos** (`next_code()` con secuencias PG).
 
 ## Seguridad
 

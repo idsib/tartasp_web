@@ -51,8 +51,8 @@
 			deliveryAddress: order.delivery_address ?? '',
 			notes: order.notes ?? '',
 			lines: lines.map((line) => ({
-				productId: line.product_id,
-				description: productNames.get(line.product_id) ?? 'Producto',
+				productId: line.product_id ?? undefined,
+				description: line.description || productNames.get(line.product_id ?? '') || 'Producto',
 				quantity: String(line.quantity),
 				unitPrice: centsToInput(line.unit_price),
 				discountPercent: String(line.discount_percent),

@@ -61,7 +61,9 @@ export type OrderRow = {
 export type OrderLineRow = {
 	id: string;
 	order_id: string;
-	product_id: string;
+	/** Null when the line is not linked to a catalog product. */
+	product_id: string | null;
+	description: string;
 	quantity: number;
 	unit_price: number;
 	discount_percent: number;
@@ -90,6 +92,8 @@ export type ProductRow = {
 	price: number;
 	tax_rate: number;
 	active: boolean;
+	/** Soft delete: hidden from the order form's suggestions. */
+	deleted_at: string | null;
 };
 
 export type OrderOverview = {
@@ -215,7 +219,7 @@ export function watchOrderFormData() {
 				.filter((customer) => !customer.deleted_at)
 				.sort((a, b) => a.name.localeCompare(b.name)),
 			products: products
-				.filter((product) => product.active)
+				.filter((product) => product.active && !product.deleted_at)
 				.sort((a, b) => a.name.localeCompare(b.name))
 		};
 	});

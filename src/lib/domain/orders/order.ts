@@ -51,7 +51,10 @@ export type Order = SyncedEntity & {
 
 export type OrderLine = SyncedEntity & {
 	orderId: EntityId;
-	productId: EntityId;
+	/** Optional link to the catalog; one-off items have no product. */
+	productId: EntityId | null;
+	/** What was sold, as written on the ticket. */
+	description: string;
 	quantity: number;
 	/** Unit price in minor units, frozen at order time. */
 	unitPrice: number;

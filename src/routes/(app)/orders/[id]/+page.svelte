@@ -269,7 +269,7 @@
 					<li class="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
 						<div class="min-w-0">
 							<p class="text-sm font-medium text-chocolate-900">
-								{detail.productNames.get(line.product_id) ?? 'Producto'}
+								{line.description || detail.productNames.get(line.product_id ?? '') || 'Producto'}
 							</p>
 							<p class="text-xs text-chocolate-500">
 								{line.quantity} × {formatMoney(line.unit_price)}

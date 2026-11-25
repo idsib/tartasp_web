@@ -47,6 +47,14 @@ test('an order can be edited and deleted', async ({ page }) => {
 	await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
 	const orderId = new URL(page.url()).pathname.split('/').pop() ?? '';
 	await expect(page.getByText('20,00 €').first()).toBeVisible();
+	// The line shows what was typed, without needing a catalog product.
+	await expect(page.getByText(productName)).toBeVisible();
+
+	// Typing a product on an order must not add it to the catalog.
+	await page.goto('/orders/new');
+	await expect(page.getByLabel('Producto')).toBeVisible();
+	await expect(page.locator(`#product-options option[value="${productName}"]`)).toHaveCount(0);
+	await page.goto(`/orders/${orderId}`);
 
 	// --- Edit --------------------------------------------------------------
 	await page.getByRole('link', { name: 'Editar' }).click();

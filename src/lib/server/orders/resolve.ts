@@ -5,16 +5,21 @@ import type { CreateOrderLineInput } from '#lib/schemas/orders.js';
 /**
  * Shared resolution steps for taking and editing orders.
  *
- * Both form actions receive a customer (existing or new) and lines described by
- * product name. Keeping the lookup/create logic here means the "type a product
- * that is not in the catalog yet" behaviour is identical in both flows.
+ * Both form actions receive a customer (existing or new) and lines with a
+ * free-text description. Keeping the lookup logic here means both flows behave
+ * the same way.
+ *
+ * Products are NEVER created from an order: writing "Tarta de queso" on a
+ * ticket must not silently grow the catalog. A line only links to a product
+ * that already exists, and the name typed stays on the line either way.
  */
 
 type Supabase = SupabaseClient<Database>;
 
 export type Resolution<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
 
-export type ResolvedLine = { line: CreateOrderLineInput; productId: string };
+/** `productId` is null when the line is not linked to the catalog. */
+export type ResolvedLine = { line: CreateOrderLineInput; productId: string | null };
 
 export type CustomerInput = {
 	customerId?: string | null;
@@ -67,9 +72,11 @@ export async function resolveCustomer(
 }
 
 /**
- * Match each line against the catalog by name, creating the product when it
- * does not exist yet. Resolving before touching the order keeps a catalog
- * failure from leaving a half-written document behind.
+ * Link each line to an existing catalog product by name. Never inserts.
+ *
+ * An explicit `productId` (carried by the edit form) wins, so renaming the
+ * product on a line cannot point it at a different catalog row. When nothing
+ * matches, the line keeps only its description.
  */
 export async function resolveOrderLines(
 	supabase: Supabase,
@@ -80,13 +87,12 @@ export async function resolveOrderLines(
 	for (const line of lines) {
 		const name = line.description.trim();
 
-		// An explicit product id wins: it comes from an existing line being
-		// edited, so renaming the product must not fork a second catalog row.
 		if (line.productId) {
 			const { data: byId, error: idError } = await supabase
 				.from('products')
 				.select('id')
 				.eq('id', line.productId)
+				.is('deleted_at', null)
 				.maybeSingle();
 			if (idError) {
 				return {
@@ -106,6 +112,7 @@ export async function resolveOrderLines(
 			.from('products')
 			.select('id')
 			.ilike('name', pattern)
+			.is('deleted_at', null)
 			.limit(1)
 			.maybeSingle();
 		if (lookupError) {
@@ -116,36 +123,7 @@ export async function resolveOrderLines(
 			};
 		}
 
-		if (existingProduct) {
-			resolved.push({ line, productId: existingProduct.id });
-			continue;
-		}
-
-		const sku = `PED-${Date.now().toString(36).toUpperCase()}-${Math.random()
-			.toString(36)
-			.slice(2, 6)
-			.toUpperCase()}`;
-		const { data: product, error } = await supabase
-			.from('products')
-			.insert({
-				sku,
-				name,
-				kind: 'other',
-				price: line.unitPrice,
-				tax_rate: 0,
-				batch_size: 1,
-				active: true
-			})
-			.select('id')
-			.single();
-		if (error || !product) {
-			return {
-				ok: false,
-				status: 400,
-				error: `No se pudo dar de alta "${name}": ${error?.message ?? 'sin respuesta'}`
-			};
-		}
-		resolved.push({ line, productId: product.id });
+		resolved.push({ line, productId: existingProduct?.id ?? null });
 	}
 
 	return { ok: true, value: resolved };
