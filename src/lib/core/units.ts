@@ -52,3 +52,28 @@ export function formatQuantity(quantity: number, unit: Unit, locale = 'es-ES'): 
 		maximumFractionDigits: fractionDigits
 	}).format(quantity)} ${unit}`;
 }
+
+/**
+ * Parse a user-typed quantity ("1,5", "0.250", "3") into a number.
+ *
+ * Stock columns are `numeric(14,3)`, so at most three decimals are accepted;
+ * anything else is a typo, not a quantity. Returns `null` for invalid input so
+ * the form can say "cantidad no válida" instead of silently storing 0.
+ */
+export function parseQuantityInput(input: string): number | null {
+	const cleaned = input.trim().replace(/\s/g, '');
+	if (cleaned === '') return null;
+
+	const normalized = cleaned.replace(',', '.');
+	if (!/^\d+(\.\d{1,3})?$/.test(normalized)) return null;
+
+	const value = Number.parseFloat(normalized);
+	if (!Number.isFinite(value)) return null;
+	return Math.round(value * 1000) / 1000;
+}
+
+/** A stored quantity as editable text ("2.5" -> "2,5"), without trailing zeros. */
+export function quantityToInput(value: number): string {
+	if (!Number.isFinite(value)) throw new TypeError('quantity must be a finite number');
+	return String(Number(value.toFixed(3))).replace('.', ',');
+}

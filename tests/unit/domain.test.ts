@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	weightedAverageCost,
 	stockState,
-	consumableQuantity
+	consumableQuantity,
+	isLowStock,
+	countDelta
 } from '#lib/domain/inventory/stock.js';
 import { computeLineTotal, canTransition, computeOrderTotals } from '#lib/domain/orders/order.js';
 import { workedHours, overtimeHours } from '#lib/domain/workers/staff.js';
@@ -31,6 +33,24 @@ describe('inventory', () => {
 		expect(consumableQuantity(state, 3)).toBeNull();
 		expect(consumableQuantity(state, 2)).toBe(2);
 		expect(consumableQuantity(state, -1)).toBeNull();
+	});
+
+	it('flags stock at or below the reorder point, but ignores min_stock 0', () => {
+		// min_stock 0 means "not tracked": a decoration is never "low".
+		expect(isLowStock(0, 0)).toBe(false);
+		expect(isLowStock(5, 0)).toBe(false);
+		// At the minimum you already need to buy.
+		expect(isLowStock(2, 2)).toBe(true);
+		expect(isLowStock(1.5, 2)).toBe(true);
+		expect(isLowStock(2.5, 2)).toBe(false);
+	});
+
+	it('turns a physical count into a signed delta, rounded to 3 decimals', () => {
+		expect(countDelta(10, 7.5)).toBe(2.5);
+		expect(countDelta(7.5, 10)).toBe(-2.5);
+		expect(countDelta(1, 0.9999)).toBe(0);
+		// Floating point noise must not queue a movement the column rejects.
+		expect(countDelta(0.3, 0.1)).toBe(0.2);
 	});
 });
 

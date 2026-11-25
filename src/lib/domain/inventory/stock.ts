@@ -97,6 +97,26 @@ export function stockState(balance: Pick<StockBalance, 'onHand' | 'reserved'>): 
 }
 
 /**
+ * Whether the stock screen should warn about this ingredient.
+ *
+ * `minStock === 0` means "not tracked" (a decoration, not something the bakery
+ * restocks), so it never raises a warning. The reorder point itself counts as
+ * low: at the minimum you already need to buy.
+ */
+export function isLowStock(onHand: number, minStock: number): boolean {
+	return minStock > 0 && onHand <= minStock;
+}
+
+/**
+ * Signed movement needed to make the ledger match a physical count.
+ * Rounded to the column's three decimals so floating point never queues a
+ * movement that the database would refuse as `0.0000001`.
+ */
+export function countDelta(counted: number, onHand: number): number {
+	return Math.round((counted - onHand) * 1000) / 1000;
+}
+
+/**
  * Business rule: how much of an ingredient a recipe may consume.
  * Returns `null` when the request is not satisfiable, so callers can decide
  * whether to block the production order or surface a warning.

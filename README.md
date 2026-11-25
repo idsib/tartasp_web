@@ -15,19 +15,20 @@ para trabajar **sin conexión** en la cocina o el almacén.
 | Validación    | Zod 4, compartido entre cliente y servidor            |
 | Calidad       | Vitest, Playwright, ESLint 10, Prettier, svelte-check |
 
-## Estado: Fase 0 (andamiaje verificado)
+## Estado
 
-La estructura está completa y **todo el pipeline está en verde**:
+Implementados: pedidos (alta, edición y baja lógica), clientes, catálogo,
+inventario (ingredientes, movimientos y saldos) y sincronización offline.
+Producción, personal y nóminas siguen siendo esqueletos con estados vacíos
+honestos.
+
+**Todo el pipeline está en verde**:
 
 - `npm run check` — 0 errores, 0 warnings
 - `npm run lint` — prettier + eslint limpios
-- `npm run test` — 15 tests unitarios
+- `npm run test` — 25 tests unitarios
 - `npm run build` — build de producción OK
-- `npx playwright test` — 8 tests E2E (incluye registro del service worker)
-
-La funcionalidad de negocio (pedidos reales, producción, nóminas) llega en
-fases posteriores. Las rutas y componentes existentes muestran el esqueleto de
-la app con estados vacíos honestos.
+- `npx playwright test` — 12 tests E2E (incluye registro del service worker)
 
 ## Puesta en marcha
 
@@ -58,6 +59,24 @@ como marcador de posición y se regeneran desde PostgreSQL con:
 npm run db:types
 ```
 
+### Tests E2E
+
+Los tests E2E crean filas reales (clientes, pedidos e ingredientes con el
+prefijo `E2E`), así que apúntalos a un proyecto de pruebas, no al de producción.
+Los flujos autenticados se saltan por defecto: actívalos con `E2E_AUTH=1`.
+
+```bash
+# El servidor de desarrollo compila las rutas bajo demanda y con 4 workers en
+# paralelo provoca timeouts; el build de producción es mucho más estable.
+npm run build
+npx vite preview --port 4173 --host 127.0.0.1 &
+
+E2E_AUTH=1 E2E_BASE_URL=http://127.0.0.1:4173 npx playwright test
+```
+
+`E2E_EMAIL` y `E2E_PASSWORD` permiten usar otro usuario que el de pruebas por
+defecto (`test@tartaspaola.com`).
+
 ## Estructura
 
 ```
@@ -81,7 +100,7 @@ src/
     api/health             # Healthcheck
     +error.svelte
 supabase/
-  migrations/              # 9 migraciones SQL: la fuente de verdad del esquema
+  migrations/              # 17 migraciones SQL: la fuente de verdad del esquema
   seed.sql                 # Datos mínimos (almacén, mermas, settings)
 ```
 

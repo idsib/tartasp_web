@@ -5,6 +5,7 @@ import {
 	type OutboxEntry,
 	type SyncedTableName
 } from '#lib/client/db/db.js';
+import { balanceId } from '#lib/client/db/schema.js';
 import { uuid } from '#lib/core/ids.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '#lib/server/supabase/database.types.js';
@@ -94,11 +95,34 @@ export async function enqueue(input: EnqueueInput): Promise<OutboxEntry> {
 	return entry;
 }
 
+/**
+ * Serialise flushes.
+ *
+ * `enqueue()` and `sync()` both trigger a flush, often while the previous one
+ * is still pushing. Without a queue, the second flush can see the new entry as
+ * `in_flight` and skip it, leaving a failed write with no retry scheduled.
+ */
+let flushChain: Promise<void> = Promise.resolve();
+
 /** Replay the outbox. Resolves once every pending item has been attempted. */
-export async function flush(): Promise<SyncOutcome> {
+export function flush(): Promise<SyncOutcome> {
+	const result = flushChain.then(() => flushOnce());
+	flushChain = result.then(
+		() => undefined,
+		() => undefined
+	);
+	return result;
+}
+
+async function flushOnce(): Promise<SyncOutcome> {
 	const outcome: SyncOutcome = { pulled: 0, pushed: 0, failed: 0, online: false };
 
-	const pending = await db.sync_queue.where('status').anyOf(['pending', 'failed']).toArray();
+	// `in_flight` means a previous session died mid-request. Now that flushes
+	// are serialised, any such row is stale and safe to retry.
+	const pending = await db.sync_queue
+		.where('status')
+		.anyOf(['pending', 'failed', 'in_flight'])
+		.toArray();
 
 	if (pending.length === 0) return outcome;
 
@@ -189,9 +213,19 @@ export async function pull(): Promise<SyncOutcome> {
 			if (!store) {
 				throw new Error(`no local table named ${table} (sync engine / Dexie schema mismatch)`);
 			}
+			// `stock_balances` has a composite primary key in PostgreSQL, which
+			// IndexedDB cannot express. The server row has no `id`, so it is
+			// materialised here with the same helper the UI uses.
+			const rows =
+				table === 'stock_balances'
+					? data.map((row) => ({
+							...row,
+							id: balanceId(String(row.ingredient_id), String(row.warehouse_id))
+						}))
+					: data;
 			// Upsert by primary key; Dexie's bulkPut replaces matching ids.
-			await store.bulkPut(data);
-			outcome.pulled += data.length;
+			await store.bulkPut(rows);
+			outcome.pulled += rows.length;
 
 			const newest = data.reduce((max, row) => {
 				const value = row.updated_at;
@@ -219,24 +253,36 @@ export async function syncNow(): Promise<SyncOutcome> {
 	};
 }
 
+/** Supabase resolves with `{ error }` instead of rejecting; never ignore it. */
+type MutationResult = { error?: { message?: string } | null } | null;
+
 /** Apply one outbox entry to Supabase. */
 async function applyMutation(target: MutationTarget, entry: OutboxEntry): Promise<void> {
+	let result: MutationResult;
+
 	switch (entry.op) {
 		case 'insert':
 		case 'update': {
-			await target.upsert(
+			result = (await target.upsert(
 				{ ...entry.payload, id: entry.entityId },
 				{ onConflict: 'id', ignoreDuplicates: APPEND_ONLY_TABLES.has(entry.table) }
-			);
-			return;
+			)) as MutationResult;
+			break;
 		}
 		case 'delete': {
-			await target.delete().eq('id', entry.entityId);
-			return;
+			result = (await target.delete().eq('id', entry.entityId)) as MutationResult;
+			break;
 		}
 		default: {
 			throw new TypeError(`unknown outbox op: ${String((entry as OutboxEntry).op)}`);
 		}
+	}
+
+	// The Supabase client reports failures in the resolved value, so an
+	// unchecked `await` would mark a rejected write as `done`. Throwing here
+	// leaves it in the outbox as `failed`, which the sync banner surfaces.
+	if (result?.error) {
+		throw new Error(result.error.message ?? 'Supabase rejected the write');
 	}
 }
 

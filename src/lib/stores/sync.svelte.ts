@@ -19,6 +19,7 @@ class SyncState {
 	pendingWrites = $state(0);
 
 	#started = false;
+	#watching = false;
 
 	start(): void {
 		if (this.#started || typeof window === 'undefined') return;
@@ -38,6 +39,26 @@ class SyncState {
 		// a kitchen tablet comes back within range.
 		window.addEventListener('focus', () => {
 			if (this.online) void this.sync();
+		});
+
+		void this.#watchPendingWrites();
+	}
+
+	/** Keep `pendingWrites` honest: it drives the "sin sincronizar" banners. */
+	async #watchPendingWrites(): Promise<void> {
+		if (this.#watching) return;
+		this.#watching = true;
+
+		const [{ liveQuery }, { db }] = await Promise.all([
+			import('dexie'),
+			import('#lib/client/db/db.js')
+		]);
+
+		liveQuery(() =>
+			db.sync_queue.where('status').anyOf(['pending', 'in_flight', 'failed']).count()
+		).subscribe({
+			next: (count) => (this.pendingWrites = count),
+			error: (error) => console.error('No se pudo contar la cola de sincronización', error)
 		});
 	}
 
