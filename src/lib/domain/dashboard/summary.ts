@@ -20,9 +20,12 @@ export type DashboardOrder = {
 	deletedAt: string | null;
 };
 
-/** Orders still expecting work: neither delivered nor cancelled. */
+/** Orders still expecting work or payment: neither delivered, cancelled nor fully paid. */
 export function isOpenOrder(order: DashboardOrder): boolean {
-	return order.deletedAt === null && order.status !== 'delivered' && order.status !== 'cancelled';
+	if (order.deletedAt !== null || order.status === 'delivered' || order.status === 'cancelled') {
+		return false;
+	}
+	return !(order.total > 0 && order.paidTotal >= order.total);
 }
 
 /** Orders the kitchen still has to bake, pack or hand over. */

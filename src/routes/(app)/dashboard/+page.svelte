@@ -1,21 +1,18 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import TopBar from '#lib/components/layout/top-bar.svelte';
-	import StatusBadge from '#lib/components/data/status-badge.svelte';
 	import ConfirmDialog from '#lib/components/ui/confirm-dialog.svelte';
 	import Icon, { type IconName } from '#lib/components/ui/icon.svelte';
-	import OrderStatus from '#lib/components/orders/order-status.svelte';
 	import { movementLabel } from '#lib/components/inventory/labels.js';
 	import {
 		watchDashboard,
 		type DashboardSnapshot,
-		type DeliveryEntry,
 		type MovementEntry
 	} from '#lib/client/dashboard/repository.js';
 	import { deleteStockMovement } from '#lib/client/inventory/repository.js';
 	import { sync } from '#lib/stores/sync.svelte.js';
 	import { formatMoney } from '#lib/core/money.js';
-	import { formatDateLabel, formatTime, relativeDayLabel, today } from '#lib/core/dates.js';
+	import { formatTime, relativeDayLabel, today } from '#lib/core/dates.js';
 	import { formatQuantity } from '#lib/core/units.js';
 	import { isManualMovement } from '#lib/domain/inventory/stock.js';
 	import type { PageProps } from './$types';
@@ -189,48 +186,6 @@
 	);
 </script>
 
-{#snippet deliveryRow(entry: DeliveryEntry, late: boolean)}
-	{@const order = entry.order}
-	{@const pending = order.total - order.paid_total}
-	<li>
-		<a
-			href={resolve('/(app)/orders/[id]', { id: order.id })}
-			class="surface-card surface-card-interactive flex items-start justify-between gap-3 p-3.5"
-		>
-			<div class="min-w-0 flex-1">
-				<div class="flex flex-wrap items-center gap-2">
-					<span class="font-mono text-xs text-chocolate-500">{order.code}</span>
-					<OrderStatus status={order.status} />
-					{#if late}
-						<StatusBadge value="Atrasado" variant="danger" />
-					{/if}
-				</div>
-				<p class="mt-1 truncate text-sm font-medium text-chocolate-900">
-					{entry.customer?.name ?? 'Cliente sin ficha'}
-				</p>
-				<p class="mt-0.5 text-xs text-chocolate-500">
-					{formatDateLabel(order.delivery_date)} · {relativeDayLabel(
-						order.delivery_date,
-						reference
-					)}
-					{#if order.delivery_slot}
-						· {order.delivery_slot}
-					{/if}
-				</p>
-			</div>
-
-			<div class="shrink-0 text-right">
-				<p class="text-sm font-semibold text-chocolate-900 tabular-nums">
-					{formatMoney(order.total)}
-				</p>
-				<p class="text-xs tabular-nums {pending > 0 ? 'text-status-warn' : 'text-status-ok'}">
-					{pending > 0 ? `Falta ${formatMoney(pending)}` : 'Cobrado'}
-				</p>
-			</div>
-		</a>
-	</li>
-{/snippet}
-
 <svelte:head>
 	<title>Inicio · Tartas Paola</title>
 </svelte:head>
@@ -316,44 +271,6 @@
 			</div>
 		</section>
 	{:else}
-		<section class="mb-6" aria-label="Entregas de hoy">
-			<div class="mb-2.5 flex items-center justify-between gap-3">
-				<h2 class="text-xs font-semibold tracking-wider text-chocolate-500 uppercase">Hoy</h2>
-				<a
-					href={resolve('orders')}
-					class="inline-flex items-center gap-1 text-xs font-medium text-brand-600 transition-colors hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200"
-				>
-					<span>Ver pedidos</span>
-					<Icon name="arrow-right" class="size-3.5" />
-				</a>
-			</div>
-
-			{#if (snapshot?.lateDeliveries.length ?? 0) > 0}
-				<p class="mb-2 text-xs font-medium text-status-danger">
-					Entregas atrasadas: resuélvelas o avisa al cliente.
-				</p>
-				<ul class="mb-2 flex flex-col gap-2">
-					{#each snapshot?.lateDeliveries ?? [] as entry (entry.order.id)}
-						{@render deliveryRow(entry, true)}
-					{/each}
-				</ul>
-			{/if}
-
-			{#if (snapshot?.todayDeliveries.length ?? 0) > 0}
-				<ul class="flex flex-col gap-2">
-					{#each snapshot?.todayDeliveries ?? [] as entry (entry.order.id)}
-						{@render deliveryRow(entry, false)}
-					{/each}
-				</ul>
-			{:else if (snapshot?.lateDeliveries.length ?? 0) === 0}
-				<p
-					class="rounded-xl border border-cream-300/60 bg-cream-100/60 px-3.5 py-3 text-sm text-chocolate-500 dark:border-white/6 dark:bg-cream-100/60"
-				>
-					Sin entregas programadas para hoy.
-				</p>
-			{/if}
-		</section>
-
 		{#if canReadInventory}
 			<section class="mb-6" aria-label="Stock">
 				<div class="mb-2.5 flex items-center justify-between gap-3">

@@ -23,12 +23,13 @@ function order(overrides: Partial<DashboardOrder> = {}): DashboardOrder {
 }
 
 describe('dashboard summary', () => {
-	it('treats delivered, cancelled and deleted orders as closed', () => {
+	it('treats delivered, cancelled, deleted and fully paid orders as closed', () => {
 		expect(isOpenOrder(order())).toBe(true);
 		expect(isOpenOrder(order({ status: 'in_production' }))).toBe(true);
 		expect(isOpenOrder(order({ status: 'delivered' }))).toBe(false);
 		expect(isOpenOrder(order({ status: 'cancelled' }))).toBe(false);
 		expect(isOpenOrder(order({ deletedAt: '2026-11-24T10:00:00Z' }))).toBe(false);
+		expect(isOpenOrder(order({ total: 1000, paidTotal: 1000 }))).toBe(false);
 	});
 
 	it('only considers confirmed, in production and ready as kitchen work', () => {
