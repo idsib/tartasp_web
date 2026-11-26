@@ -5,6 +5,7 @@ import {
 	isOpenOrder,
 	pendingAmount,
 	summarizeOrders,
+	summarizePaymentsForDay,
 	type DashboardOrder
 } from '#lib/domain/dashboard/summary.js';
 
@@ -91,5 +92,19 @@ describe('dashboard summary', () => {
 		expect(deliveryUrgency(order({ status: 'draft', deliveryDate: '2026-11-27' }), REFERENCE)).toBe(
 			'later'
 		);
+	});
+
+	it('sums only today active payments in local time', () => {
+		const result = summarizePaymentsForDay(
+			[
+				{ amount: 1500, paidAt: `${REFERENCE}T09:15:00`, orderActive: true },
+				{ amount: 2500, paidAt: `${REFERENCE}T18:30:00`, orderActive: true },
+				{ amount: 900, paidAt: `${REFERENCE}T12:00:00`, orderActive: false },
+				{ amount: 3000, paidAt: '2026-11-24T20:00:00', orderActive: true }
+			],
+			REFERENCE
+		);
+
+		expect(result).toEqual({ collectedToday: 4000, collectedTodayCount: 2 });
 	});
 });

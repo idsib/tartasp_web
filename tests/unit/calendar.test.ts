@@ -111,14 +111,8 @@ describe('calendar event projection', () => {
 		expect(todayEvents).toHaveLength(1);
 		expect(todayEvents[0]?.kind).toBe('stock_alert');
 
-		// Day before delivery (2026-11-26) has the derived prep task
-		const prepEvents = byDate.get('2026-11-26') ?? [];
-		expect(prepEvents).toHaveLength(1);
-		expect(prepEvents[0]).toMatchObject({
-			kind: 'prep',
-			orderId: 'ord-1',
-			title: 'Preparar PED-001'
-		});
+		// Day before delivery (2026-11-26) has no advance reminder
+		expect(byDate.get('2026-11-26') ?? []).toHaveLength(0);
 
 		// Delivery day (2026-11-27) has only the live delivery, not the cancelled order
 		const deliveryEvents = byDate.get('2026-11-27') ?? [];

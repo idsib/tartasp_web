@@ -1,3 +1,4 @@
+import { toIsoDate } from '#lib/core/dates.js';
 import type { OrderStatus } from '../orders/order.js';
 
 /**
@@ -112,4 +113,36 @@ export function deliveryUrgency(
 	if (order.deliveryDate === reference) return 'today';
 	if (isKitchenActive(order.status)) return 'soon';
 	return 'later';
+}
+
+export type DashboardPayment = {
+	amount: number;
+	paidAt: string;
+	orderActive?: boolean;
+};
+
+/**
+ * Total money collected on `reference` (`yyyy-mm-dd`, bakery local time).
+ *
+ * Payments are compared in local calendar days so late-evening sales never
+ * drift into tomorrow under UTC.
+ */
+export function summarizePaymentsForDay(
+	payments: readonly DashboardPayment[],
+	reference: string
+): { collectedToday: number; collectedTodayCount: number } {
+	let collectedToday = 0;
+	let collectedTodayCount = 0;
+
+	for (const payment of payments) {
+		if (payment.orderActive === false || payment.amount <= 0) continue;
+		const parsed = new Date(payment.paidAt);
+		if (Number.isNaN(parsed.getTime())) continue;
+		if (toIsoDate(parsed) !== reference) continue;
+
+		collectedToday += payment.amount;
+		collectedTodayCount += 1;
+	}
+
+	return { collectedToday, collectedTodayCount };
 }

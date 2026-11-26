@@ -35,7 +35,8 @@
 		| 'entry'
 		| 'exit'
 		| 'waste'
-		| 'count';
+		| 'count'
+		| 'logout';
 
 	let {
 		name,
@@ -267,5 +268,11 @@
 		<rect x="5.5" y="4.5" width="13" height="16" rx="2.25" />
 		<path d="M9 10.75l1.75 1.75 4-4" />
 		<path d="M9 15.75h6" />
+	{:else if name === 'logout'}
+		<path
+			d="M14.75 7.75V5.5a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2.25"
+		/>
+		<path d="M9.5 12H20" />
+		<path d="M16.5 8.25 20.25 12 16.5 15.75" />
 	{/if}
 </svg>

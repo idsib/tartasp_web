@@ -2,7 +2,6 @@ import { addDays, fromIsoDate, toIsoDate, weekdayIndex } from '#lib/core/dates.j
 import type { Unit } from '#lib/core/units.js';
 import {
 	deliveryUrgency,
-	isKitchenActive,
 	pendingAmount,
 	type DashboardOrder
 } from '#lib/domain/dashboard/summary.js';
@@ -287,7 +286,7 @@ export function buildCalendarEvents(input: {
 		}
 	}
 
-	// 2. Deliveries + derived kitchen prep tasks for orders without production runs
+	// 2. Deliveries (shown only on their delivery date, no advance reminder)
 	for (const order of orders) {
 		if (order.deletedAt !== null || order.status === 'cancelled') continue;
 
@@ -309,30 +308,6 @@ export function buildCalendarEvents(input: {
 			total: order.total,
 			pending
 		});
-
-		if (
-			!ordersWithProduction.has(order.id) &&
-			isKitchenActive(order.status) &&
-			order.status !== 'ready'
-		) {
-			const dayBefore = addDays(order.deliveryDate, -1);
-			const prepDate = dayBefore < reference ? reference : dayBefore;
-			events.push({
-				id: `prep-order-${order.id}`,
-				kind: 'prep',
-				date: prepDate,
-				slot: null,
-				slotLabel: order.deliverySlot,
-				title: `Preparar ${order.code}`,
-				subtitle: order.itemsSummary
-					? `${order.customerName} · ${order.itemsSummary}`
-					: order.customerName,
-				orderId: order.id,
-				productionOrderId: null,
-				statusLabel: order.status === 'in_production' ? 'En cocina' : 'Pendiente',
-				isOverdue: order.deliveryDate < reference
-			});
-		}
 	}
 
 	// 3. Current low-stock inventory alerts (anchored on today's date)

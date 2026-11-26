@@ -3,13 +3,13 @@ import { db } from '#lib/client/db/db.js';
 import { today } from '#lib/core/dates.js';
 import { isLowStock } from '#lib/domain/inventory/stock.js';
 import {
-	isKitchenActive,
 	isOpenOrder,
 	summarizeOrders,
+	summarizePaymentsForDay,
 	type DashboardOrder,
 	type OrderSummary
 } from '#lib/domain/dashboard/summary.js';
-import type { CustomerRow, OrderRow } from '#lib/client/orders/repository.js';
+import type { CustomerRow, OrderRow, PaymentRow } from '#lib/client/orders/repository.js';
 import type {
 	IngredientRow,
 	StockBalanceRow,
@@ -49,12 +49,14 @@ export type MovementEntry = {
 
 export type DashboardSnapshot = {
 	summary: OrderSummary;
+	/** Total money collected today (in minor units, bakery local time). */
+	collectedToday: number;
+	/** Number of payments recorded today. */
+	collectedTodayCount: number;
 	/** Deliveries dated today (delivered ones included: they are today's work). */
 	todayDeliveries: DeliveryEntry[];
 	/** Live deliveries whose day has already passed, oldest first. */
 	lateDeliveries: DeliveryEntry[];
-	/** Future work the kitchen still has to do, next delivery first. */
-	kitchenQueue: DeliveryEntry[];
 	/** Warehouse the balances below belong to (the default one). */
 	warehouseName: string | null;
 	/** How many ingredients exist at all (zero explains an empty stock panel). */
@@ -68,6 +70,7 @@ export type DashboardSnapshot = {
 };
 
 const ordersTable = db.orders as unknown as EntityTable<OrderRow, 'id'>;
+const paymentsTable = db.payments as unknown as EntityTable<PaymentRow, 'id'>;
 const customersTable = db.customers as unknown as EntityTable<CustomerRow, 'id'>;
 const ingredientsTable = db.ingredients as unknown as EntityTable<IngredientRow, 'id'>;
 const balancesTable = db.stock_balances as unknown as EntityTable<StockBalanceRow, 'id'>;
@@ -97,18 +100,23 @@ function stockSeverity(alert: StockAlert): number {
 
 export function watchDashboard() {
 	return liveQuery<DashboardSnapshot>(async () => {
-		const [orders, customers, ingredients, balances, movements, warehouses] = await Promise.all([
-			ordersTable.toArray(),
-			customersTable.toArray(),
-			ingredientsTable.toArray(),
-			balancesTable.toArray(),
-			movementsTable.toArray(),
-			db.warehouses.toArray()
-		]);
+		const [orders, payments, customers, ingredients, balances, movements, warehouses] =
+			await Promise.all([
+				ordersTable.toArray(),
+				paymentsTable.toArray(),
+				customersTable.toArray(),
+				ingredientsTable.toArray(),
+				balancesTable.toArray(),
+				movementsTable.toArray(),
+				db.warehouses.toArray()
+			]);
 
 		const reference = today();
 		const customersById = new Map(customers.map((customer) => [customer.id, customer]));
 		const liveOrders = orders.filter((order) => order.deleted_at === null);
+		const activeOrderIds = new Set(
+			liveOrders.filter((order) => order.status !== 'cancelled').map((order) => order.id)
+		);
 		const liveIngredients = ingredients.filter((ingredient) => !ingredient.deleted_at);
 		const liveMovements = movements.filter((movement) => !movement.deleted_at);
 
@@ -128,11 +136,14 @@ export function watchDashboard() {
 			.slice(0, SECTION_LIMIT)
 			.map(toEntry);
 
-		const kitchenQueue = liveOrders
-			.filter((order) => isKitchenActive(order.status) && order.delivery_date > reference)
-			.sort(compareByDelivery)
-			.slice(0, SECTION_LIMIT)
-			.map(toEntry);
+		const { collectedToday, collectedTodayCount } = summarizePaymentsForDay(
+			payments.map((payment) => ({
+				amount: payment.amount,
+				paidAt: payment.paid_at,
+				orderActive: activeOrderIds.has(payment.order_id)
+			})),
+			reference
+		);
 
 		// Stock is shown for one warehouse, the same one the stock screen opens
 		// on, so the two screens never disagree about "what we have".
@@ -172,9 +183,10 @@ export function watchDashboard() {
 
 		return {
 			summary: summarizeOrders(orders.map(toDomainOrder), reference),
+			collectedToday,
+			collectedTodayCount,
 			todayDeliveries,
 			lateDeliveries,
-			kitchenQueue,
 			warehouseName: warehouse?.name ?? null,
 			ingredientCount: liveIngredients.length,
 			lowStock: alerts.slice(0, SECTION_LIMIT),

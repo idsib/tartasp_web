@@ -24,16 +24,16 @@ honestos.
 
 **Todo el pipeline está en verde**:
 
-- `npm run check` — 0 errores, 0 warnings
-- `npm run lint` — prettier + eslint limpios
-- `npm run test` — 25 tests unitarios
-- `npm run build` — build de producción OK
-- `npx playwright test` — 12 tests E2E (incluye registro del service worker)
+- `bun run check` — 0 errores, 0 warnings
+- `bun run lint` — prettier + eslint limpios
+- `bun run test` — 25 tests unitarios
+- `bun run build` — build de producción OK
+- `bunx playwright test` — 12 tests E2E (incluye registro del service worker)
 
 ## Puesta en marcha
 
 ```bash
-npm install
+bun install
 
 # 1. Variables de entorno (no se inventan credenciales: la app no arranca sin ellas)
 cp .env.example .env
@@ -41,13 +41,13 @@ cp .env.example .env
 #    Supabase -> Project Settings -> API.
 
 # 2. Base de datos local (opcional, requiere Docker)
-npm run db:start && npm run db:reset   # aplica migraciones + seed
+bun run db:start && bun run db:reset   # aplica migraciones + seed
 
 # 3. Desarrollo
-npm run dev
+bun run dev
 
 # 4. Verificación completa
-npm run check && npm run lint && npm run test && npm run build
+bun run check && bun run lint && bun run test && bun run build
 ```
 
 ### Regenerar tipos de la base de datos
@@ -56,7 +56,7 @@ Los tipos en `src/lib/server/supabase/database.types.ts` están escritos a mano
 como marcador de posición y se regeneran desde PostgreSQL con:
 
 ```bash
-npm run db:types
+bun run db:types
 ```
 
 ### Tests E2E
@@ -68,10 +68,10 @@ Los flujos autenticados se saltan por defecto: actívalos con `E2E_AUTH=1`.
 ```bash
 # El servidor de desarrollo compila las rutas bajo demanda y con 4 workers en
 # paralelo provoca timeouts; el build de producción es mucho más estable.
-npm run build
-npx vite preview --port 4173 --host 127.0.0.1 &
+bun run build
+bunx vite preview --port 4173 --host 127.0.0.1 &
 
-E2E_AUTH=1 E2E_BASE_URL=http://127.0.0.1:4173 npx playwright test
+E2E_AUTH=1 E2E_BASE_URL=http://127.0.0.1:4173 bunx playwright test
 ```
 
 `E2E_EMAIL` y `E2E_PASSWORD` permiten usar otro usuario que el de pruebas por

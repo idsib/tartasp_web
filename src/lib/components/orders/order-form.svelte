@@ -126,8 +126,16 @@
 		return { description: '', quantity: '1', unitPrice: '', discountPercent: '0', notes: '' };
 	}
 
-	function emptyPayment(): DraftPayment {
-		return { amount: '', method: 'cash', reference: '' };
+	function emptyPayment(amount = ''): DraftPayment {
+		return { amount, method: 'cash', reference: '' };
+	}
+
+	/**
+	 * A new payment starts at whatever is still owed, so registering a full
+	 * payment is one click. The amount stays editable for deposits/partials.
+	 */
+	function addPayment() {
+		payments.push(emptyPayment(totals.pending > 0 ? centsToInput(totals.pending) : ''));
 	}
 
 	/**
@@ -451,9 +459,9 @@
 				<button
 					type="button"
 					class="text-sm font-medium text-brand-600 hover:text-brand-700"
-					onclick={() => payments.push(emptyPayment())}
+					onclick={addPayment}
 				>
-					+ Añadir cobro
+					{totals.pending > 0 ? `+ Cobrar ${formatMoney(totals.pending)}` : '+ Añadir cobro'}
 				</button>
 			</div>
 

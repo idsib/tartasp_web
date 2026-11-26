@@ -101,34 +101,34 @@
 }
 
 /*
- * Dark theme (Tartas Paola — velvet cocoa & luminous glass edition).
+ * Dark theme (Tartas Paola — pure OLED black & luminous glass edition).
  *
- * Crisp tonal separation between obsidian-cocoa canvas, elevated cards, and
- * interactive surfaces, paired with luminous teal accents and soft specular rims.
+ * True #000000 OLED canvas with crisp neutral surfaces, hairline borders,
+ * high-contrast neutral text, and luminous teal accents.
  */
 .dark {
 	color-scheme: dark;
 
-	--color-cream-50: #0e0b0a;
-	--color-cream-100: #181311;
-	--color-cream-200: #231c19;
-	--color-cream-300: #342924;
+	--color-cream-50: #000000;
+	--color-cream-100: #0a0a0b;
+	--color-cream-200: #141416;
+	--color-cream-300: #242428;
 
-	--color-chocolate-950: #080606;
-	--color-chocolate-900: #f7efe8;
-	--color-chocolate-800: #e6d7cc;
-	--color-chocolate-700: #cbb4a5;
-	--color-chocolate-600: #ad9384;
-	--color-chocolate-500: #8e7568;
-	--color-chocolate-400: #755e53;
-	--color-chocolate-300: #463731;
-	--color-chocolate-200: #302521;
-	--color-chocolate-100: #231b18;
-	--color-chocolate-50: #181311;
+	--color-chocolate-950: #000000;
+	--color-chocolate-900: #fafafa;
+	--color-chocolate-800: #e4e4e7;
+	--color-chocolate-700: #c4c4cc;
+	--color-chocolate-600: #a1a1aa;
+	--color-chocolate-500: #82828c;
+	--color-chocolate-400: #63636e;
+	--color-chocolate-300: #323238;
+	--color-chocolate-200: #1c1c20;
+	--color-chocolate-100: #141416;
+	--color-chocolate-50: #0a0a0b;
 
-	--color-brand-50: #0b2d31;
-	--color-brand-100: #0f3f45;
-	--color-brand-200: #145b63;
+	--color-brand-50: #072226;
+	--color-brand-100: #0b343a;
+	--color-brand-200: #104e56;
 	--color-brand-300: #2dd4db;
 	--color-brand-400: #1fbcc3;
 	--color-brand-500: #0fa3aa;
@@ -137,26 +137,26 @@
 	--color-brand-800: #06575c;
 	--color-brand-900: #043e42;
 
-	/* Luminous status hues read crisply on dark velvet surfaces. */
+	/* Luminous status hues read crisply on pure OLED black. */
 	--color-status-ok: #3cd08d;
 	--color-status-warn: #f4b644;
 	--color-status-danger: #f06d6d;
 	--color-status-info: #64a8eb;
 
-	--glass-bg: rgba(24, 19, 17, 0.58);
-	--glass-bg-fallback: rgba(24, 19, 17, 0.9);
-	--glass-border: rgba(255, 240, 228, 0.14);
-	--glass-outer-ring: rgba(0, 0, 0, 0.55);
-	--glass-specular: rgba(255, 244, 234, 0.18);
-	--glass-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.72), 0 6px 16px -4px rgba(0, 0, 0, 0.45);
-	--glass-header-bg: rgba(14, 11, 10, 0.65);
-	--glass-header-border: rgba(255, 240, 228, 0.09);
+	--glass-bg: rgba(10, 10, 12, 0.72);
+	--glass-bg-fallback: rgba(10, 10, 12, 0.94);
+	--glass-border: rgba(255, 255, 255, 0.12);
+	--glass-outer-ring: rgba(0, 0, 0, 0.8);
+	--glass-specular: rgba(255, 255, 255, 0.14);
+	--glass-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.9), 0 6px 16px -4px rgba(0, 0, 0, 0.7);
+	--glass-header-bg: rgba(0, 0, 0, 0.75);
+	--glass-header-border: rgba(255, 255, 255, 0.09);
 	--glass-pill-active-bg: linear-gradient(
 		180deg,
-		rgba(45, 212, 219, 0.2) 0%,
-		rgba(15, 163, 170, 0.11) 100%
+		rgba(45, 212, 219, 0.22) 0%,
+		rgba(15, 163, 170, 0.12) 100%
 	);
-	--glass-pill-active-ring: rgba(45, 212, 219, 0.3);
+	--glass-pill-active-ring: rgba(45, 212, 219, 0.34);
 }
 
 html {
@@ -179,9 +179,7 @@ body {
 }
 
 .dark body {
-	background-image:
-		radial-gradient(56rem 28rem at 14% -8%, rgba(31, 188, 195, 0.12), transparent 62%),
-		radial-gradient(46rem 24rem at 88% 6%, rgba(234, 76, 144, 0.08), transparent 58%);
+	background-image: none;
 }
 
 /*
@@ -228,8 +226,8 @@ body {
 .dark .liquid-glass-dock::before {
 	background: linear-gradient(
 		180deg,
-		rgba(255, 245, 236, 0.12) 0%,
-		rgba(255, 245, 236, 0.02) 42%,
+		rgba(255, 255, 255, 0.1) 0%,
+		rgba(255, 255, 255, 0.02) 42%,
 		transparent 70%
 	);
 	opacity: 0.9;
@@ -255,8 +253,8 @@ body {
 
 .dark .liquid-glass-header {
 	box-shadow:
-		inset 0 -1px 0 rgba(255, 240, 228, 0.04),
-		0 10px 30px -14px rgba(0, 0, 0, 0.65);
+		inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+		0 10px 30px -14px rgba(0, 0, 0, 0.85);
 }
 
 /* Elevated card polish across light and dark modes. */
@@ -271,10 +269,10 @@ body {
 
 .dark .surface-card {
 	background-color: var(--color-cream-100);
-	border-color: rgba(255, 238, 224, 0.09);
+	border-color: rgba(255, 255, 255, 0.1);
 	box-shadow:
-		inset 0 1px 0 rgba(255, 242, 230, 0.05),
-		0 10px 26px -14px rgba(0, 0, 0, 0.7);
+		inset 0 1px 0 rgba(255, 255, 255, 0.04),
+		0 10px 26px -14px rgba(0, 0, 0, 0.85);
 }
 
 .surface-card-interactive {
@@ -295,10 +293,10 @@ body {
 
 .dark .surface-card-interactive:hover {
 	background-color: var(--color-cream-200);
-	border-color: rgba(45, 212, 219, 0.28);
+	border-color: rgba(45, 212, 219, 0.32);
 	box-shadow:
-		inset 0 1px 0 rgba(255, 242, 230, 0.08),
-		0 12px 28px -14px rgba(0, 0, 0, 0.85);
+		inset 0 1px 0 rgba(255, 255, 255, 0.07),
+		0 12px 28px -14px rgba(0, 0, 0, 0.95);
 }
 
 .surface-card-interactive:active {

@@ -1,13 +1,9 @@
 <script lang="ts">
 	import logo from '#lib/assets/logo.svg';
 	import Icon from '#lib/components/ui/icon.svelte';
-	import { formatMoney } from '#lib/core/money.js';
 	import { theme } from '#lib/stores/theme.svelte.js';
 	import { resolve } from '$app/paths';
 
-	// Phase 0 placeholder: the real dashboard queries are wired up in Phase 1.
-	// Kept minimal and honest so the shell is visible without pretending.
-	const todayTotal = $derived(formatMoney(0));
 	const themeLabel = $derived(
 		theme.mode === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
 	);
@@ -45,11 +41,6 @@
 				Gestión de inventario, pedidos, producción y trabajadores.
 			</p>
 		</div>
-		<p
-			class="rounded-full bg-cream-100 px-3 py-1 text-xs font-medium text-chocolate-600 ring-1 ring-cream-300/70 dark:bg-cream-200/70 dark:ring-white/8"
-		>
-			Ventas de hoy: {todayTotal}
-		</p>
 		<a
 			href={resolve('login')}
 			class="mt-1 inline-flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-7 text-sm font-semibold text-white shadow-md shadow-brand-600/20 transition-all hover:bg-brand-700 active:scale-[0.98] dark:bg-brand-600 dark:hover:bg-brand-500"

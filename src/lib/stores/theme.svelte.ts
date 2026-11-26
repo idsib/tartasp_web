@@ -39,7 +39,7 @@ class ThemeState {
 		window.document.documentElement.classList.toggle('dark', mode === 'dark');
 		const meta = window.document.querySelector('meta[name="theme-color"]');
 		if (meta) {
-			meta.setAttribute('content', mode === 'dark' ? '#0e0b0a' : '#fcf8f4');
+			meta.setAttribute('content', mode === 'dark' ? '#000000' : '#fcf8f4');
 		}
 	}
 

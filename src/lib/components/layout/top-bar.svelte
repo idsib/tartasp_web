@@ -1,5 +1,6 @@
 <script lang="ts">
 	/** Top bar: current section title + theme switch + connection state. */
+	import { resolve } from '$app/paths';
 	import logo from '#lib/assets/logo.svg';
 	import Icon from '#lib/components/ui/icon.svelte';
 	import { sync } from '#lib/stores/sync.svelte.js';
@@ -52,6 +53,16 @@
 		</div>
 
 		<div class="flex items-center gap-2">
+			<span
+				class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset {connectionTone}"
+			>
+				<Icon
+					name={connectionIcon}
+					class="size-3.5 shrink-0 {sync.online && sync.status === 'syncing' ? 'animate-spin' : ''}"
+				/>
+				<span>{connectionLabel}</span>
+			</span>
+
 			<button
 				type="button"
 				class="inline-flex size-10 items-center justify-center rounded-full border border-cream-300/75 bg-white/65
@@ -67,15 +78,21 @@
 				<Icon name={theme.mode === 'dark' ? 'sun' : 'moon'} class="size-[18px]" />
 			</button>
 
-			<span
-				class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset {connectionTone}"
-			>
-				<Icon
-					name={connectionIcon}
-					class="size-3.5 shrink-0 {sync.online && sync.status === 'syncing' ? 'animate-spin' : ''}"
-				/>
-				<span>{connectionLabel}</span>
-			</span>
+			<form method="POST" action={resolve('/logout')}>
+				<button
+					type="submit"
+					class="inline-flex size-10 items-center justify-center rounded-full border border-cream-300/75 bg-white/65
+					       text-chocolate-700 shadow-xs transition-all duration-[--duration-fast]
+					       hover:border-status-danger/40 hover:bg-status-danger/10 hover:text-status-danger
+					       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-danger
+					       active:scale-95 dark:border-white/10 dark:bg-white/6 dark:text-chocolate-700
+					       dark:hover:border-status-danger/40 dark:hover:bg-status-danger/15 dark:hover:text-status-danger"
+					aria-label="Cerrar sesión"
+					title="Cerrar sesión"
+				>
+					<Icon name="logout" class="size-[18px]" />
+				</button>
+			</form>
 
 			{#if actions}
 				<button

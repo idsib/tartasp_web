@@ -140,17 +140,17 @@
 				hintTone: 'text-chocolate-500'
 			},
 			{
-				label: 'En cocina',
-				value: String(current.inKitchen),
+				label: 'Cobros hoy',
+				value: formatMoney(snapshot?.collectedToday ?? 0),
 				hint:
-					current.ready > 0
-						? `${plural(current.ready, 'listo', 'listos')} para entregar`
-						: 'Nada listo todavía',
+					(snapshot?.collectedTodayCount ?? 0) > 0
+						? plural(snapshot?.collectedTodayCount ?? 0, 'cobro registrado', 'cobros registrados')
+						: 'Sin cobros hoy',
 				route: 'orders',
-				icon: 'kitchen',
-				iconTone: 'bg-status-info/14 text-status-info',
-				valueTone: 'text-chocolate-900',
-				hintTone: current.ready > 0 ? 'text-status-info' : 'text-chocolate-500'
+				icon: 'wallet',
+				iconTone: 'bg-status-ok/14 text-status-ok',
+				valueTone: (snapshot?.collectedToday ?? 0) > 0 ? 'text-status-ok' : 'text-chocolate-900',
+				hintTone: 'text-chocolate-500'
 			}
 		];
 
@@ -349,32 +349,7 @@
 				<p
 					class="rounded-xl border border-cream-300/60 bg-cream-100/60 px-3.5 py-3 text-sm text-chocolate-500 dark:border-white/6 dark:bg-cream-100/60"
 				>
-					Sin entregas para hoy. Puedes adelantar trabajo de la sección Cocina.
-				</p>
-			{/if}
-		</section>
-
-		<section class="mb-6" aria-label="En cocina">
-			<div class="mb-2.5 flex items-center justify-between gap-3">
-				<h2 class="text-xs font-semibold tracking-wider text-chocolate-500 uppercase">Cocina</h2>
-				{#if summary && summary.inKitchen > (snapshot?.kitchenQueue.length ?? 0)}
-					<span class="text-xs text-chocolate-500">
-						{summary.inKitchen} en total
-					</span>
-				{/if}
-			</div>
-
-			{#if (snapshot?.kitchenQueue.length ?? 0) > 0}
-				<ul class="flex flex-col gap-2">
-					{#each snapshot?.kitchenQueue ?? [] as entry (entry.order.id)}
-						{@render deliveryRow(entry, false)}
-					{/each}
-				</ul>
-			{:else}
-				<p
-					class="rounded-xl border border-cream-300/60 bg-cream-100/60 px-3.5 py-3 text-sm text-chocolate-500 dark:border-white/6 dark:bg-cream-100/60"
-				>
-					Nada pendiente de producir para los próximos días.
+					Sin entregas programadas para hoy.
 				</p>
 			{/if}
 		</section>

@@ -23,7 +23,7 @@
 		type OrderDetailResult
 	} from '#lib/client/orders/repository.js';
 	import { sync } from '#lib/stores/sync.svelte.js';
-	import { formatMoney, parseAmountToCents } from '#lib/core/money.js';
+	import { formatMoney, parseAmountToCents, centsToInput } from '#lib/core/money.js';
 	import { formatDateLabel, formatTimestamp, relativeDayLabel } from '#lib/core/dates.js';
 	import {
 		nextStatuses,
@@ -92,6 +92,19 @@
 	});
 
 	const pending = $derived(detail ? detail.order.total - paidTotal : 0);
+	const amountCents = $derived(parseAmountToCents(amount));
+	const canSubmitPayment = $derived(amountCents !== null && amountCents > 0 && pending > 0);
+
+	/**
+	 * Default the amount to what is still owed.
+	 *
+	 * The effect only reads `pending`, never `amount`, so typing a partial
+	 * payment is not overwritten. When a payment lands (or the order total
+	 * changes) the default follows the new pending figure.
+	 */
+	$effect(() => {
+		if (pending > 0) amount = centsToInput(pending);
+	});
 
 	async function addPayment(event: SubmitEvent) {
 		event.preventDefault();
@@ -345,7 +358,11 @@
 				<form class="mt-3 border-t border-cream-300 pt-3 dark:border-white/8" onsubmit={addPayment}>
 					<p class="mb-2 text-xs font-medium text-chocolate-500">Registrar un cobro</p>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-						<MoneyInput label="Importe" bind:value={amount} />
+						<MoneyInput
+							label="Importe a cobrar"
+							bind:value={amount}
+							hint="Ya viene el pendiente; cámbialo solo si cobras otra cantidad."
+						/>
 						<Select label="Método" bind:value={method}>
 							{#each PAYMENT_METHODS as [value, label] (value)}
 								<option {value}>{label}</option>
@@ -366,7 +383,11 @@
 					{/if}
 
 					<div class="mt-3">
-						<Button type="submit" variant="secondary" loading={savingPayment}>Añadir cobro</Button>
+						<Button type="submit" loading={savingPayment} disabled={!canSubmitPayment}>
+							{amountCents && amountCents > 0
+								? `Añadir cobro de ${formatMoney(amountCents)}`
+								: 'Añadir cobro'}
+						</Button>
 					</div>
 				</form>
 			{/if}
