@@ -1,14 +1,14 @@
 import type { PageServerLoad } from './$types';
 
 /**
- * Dashboard.
+ * Dashboard shell.
  *
- * Phase 0 reads nothing yet — there is no data in the database. The load
- * function exists so the route has the right shape from day one: everything
- * the dashboard needs will be fetched here, server-side, in one round-trip.
+ * Only the session travels from the server: every figure on the home screen is
+ * read from Dexie (the offline cache), so the page renders instantly, works
+ * without network and refreshes itself as the sync engine pulls changes.
  *
- * NOTE: the resolved `user` shape mirrors the one produced by the
- * `(app)` layout so pages can consume `data.user.*` without re-mapping.
+ * NOTE: the resolved `user` shape mirrors the one produced by the `(app)`
+ * layout so pages can consume `data.user.*` without re-mapping.
  */
 export const load: PageServerLoad = async ({ locals }) => {
 	const session = await locals.safeGetSession();

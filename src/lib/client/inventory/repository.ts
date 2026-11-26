@@ -4,7 +4,11 @@ import { db } from '#lib/client/db/db.js';
 import { enqueue } from '#lib/client/sync/engine.js';
 import { uuid } from '#lib/core/ids.js';
 import type { Unit } from '#lib/core/units.js';
-import { isLowStock, type StockMovementType } from '#lib/domain/inventory/stock.js';
+import {
+	isLowStock,
+	isManualMovement,
+	type StockMovementType
+} from '#lib/domain/inventory/stock.js';
 
 /**
  * Inventory repository (browser only).
@@ -31,6 +35,7 @@ export type IngredientRow = {
 	active: boolean;
 	created_at: string;
 	updated_at: string;
+	deleted_at: string | null;
 };
 
 export type StockBalanceRow = {
@@ -59,6 +64,7 @@ export type StockMovementRow = {
 	notes: string | null;
 	created_at: string;
 	updated_at: string;
+	deleted_at: string | null;
 };
 
 export type WasteReasonRow = {
@@ -118,11 +124,12 @@ function defaultWarehouse(warehouses: Warehouses[]): Warehouses | null {
  */
 export function watchInventory(warehouseId: string | null = null) {
 	return liveQuery<InventorySnapshot>(async () => {
-		const [ingredients, balances, warehouses] = await Promise.all([
+		const [allIngredients, balances, warehouses] = await Promise.all([
 			ingredientsTable.toArray(),
 			balancesTable.toArray(),
 			db.warehouses.toArray()
 		]);
+		const ingredients = allIngredients.filter((ingredient) => !ingredient.deleted_at);
 
 		const warehouse =
 			warehouses.find((candidate) => candidate.id === warehouseId) ?? defaultWarehouse(warehouses);
@@ -178,6 +185,7 @@ export function watchInventoryDetail(ingredientId: string) {
 			warehouses: sortWarehouses(warehouses),
 			balances,
 			movements: movements
+				.filter((movement) => !movement.deleted_at)
 				.sort((a, b) => b.occurred_at.localeCompare(a.occurred_at))
 				.slice(0, HISTORY_LIMIT),
 			wasteReasons: wasteReasons.sort((a, b) => a.name.localeCompare(b.name))
@@ -203,10 +211,14 @@ export type StockAdjustment = {
  * local write back, so the screen never shows stock that will not be sent.
  */
 export async function adjustStock(input: StockAdjustment): Promise<StockMovementRow> {
+	if (input.ingredient.deleted_at) {
+		throw new Error('Este ingrediente está eliminado del stock.');
+	}
+
 	const now = new Date().toISOString();
 	const balance = await findBalance(input.ingredient.id, input.warehouseId);
 	const onHand = balance?.on_hand ?? 0;
-	const nextOnHand = Math.round((onHand + input.quantity) * 1000) / 1000;
+	const nextOnHand = roundQuantity(onHand + input.quantity);
 
 	if (nextOnHand < 0) {
 		throw new RangeError(`No hay existencias suficientes: quedan ${onHand}.`);
@@ -225,7 +237,8 @@ export async function adjustStock(input: StockAdjustment): Promise<StockMovement
 		notes: input.notes?.trim() || null,
 		created_by: input.recordedBy,
 		created_at: now,
-		updated_at: now
+		updated_at: now,
+		deleted_at: null
 	};
 
 	await db.transaction('rw', [movementsTable, balancesTable], async () => {
@@ -249,6 +262,94 @@ export async function adjustStock(input: StockAdjustment): Promise<StockMovement
 	});
 
 	return movement;
+}
+
+/**
+ * Undo a manual movement.
+ *
+ * The ledger is append-only, so a delete is a soft delete (`deleted_at`) plus
+ * the reverse of its quantity. The server applies the same arithmetic in the
+ * `reverse_stock_movement()` trigger, which is the authoritative balance; the
+ * local subtraction only keeps the screen honest while the outbox flushes.
+ *
+ * A movement that has not reached the server yet is simply removed together
+ * with its queued insert: there is nothing to undo in the cloud.
+ */
+export async function deleteStockMovement(movementId: string): Promise<void> {
+	const movement = await movementsTable.get(movementId);
+	if (!movement || movement.deleted_at) return;
+	if (!isManualMovement(movement.type)) {
+		throw new Error('Solo se pueden borrar movimientos manuales.');
+	}
+
+	const now = new Date().toISOString();
+	const queued = await db.sync_queue.where('entity_id').equals(movementId).toArray();
+	const pendingInsert = queued.find((entry) => entry.op === 'insert' && entry.status === 'pending');
+
+	if (pendingInsert) {
+		const pendingIds = queued
+			.filter((entry) => entry.id !== undefined && entry.status === 'pending')
+			.map((entry) => entry.id as number);
+
+		await db.transaction('rw', [movementsTable, balancesTable, db.sync_queue], async () => {
+			await db.sync_queue.bulkDelete(pendingIds);
+			await movementsTable.delete(movementId);
+			await shiftBalance(movement.ingredient_id, movement.warehouse_id, -movement.quantity, now);
+		});
+		return;
+	}
+
+	const balance = await findBalance(movement.ingredient_id, movement.warehouse_id);
+	const onHand = balance?.on_hand ?? 0;
+	const nextOnHand = roundQuantity(onHand - movement.quantity);
+
+	if (nextOnHand < 0) {
+		throw new RangeError(`No se puede borrar el movimiento: solo quedan ${onHand} en stock.`);
+	}
+
+	await db.transaction('rw', [movementsTable, balancesTable], async () => {
+		await movementsTable.put({ ...movement, deleted_at: now, updated_at: now });
+		await balancesTable.put({
+			id: balanceId(movement.ingredient_id, movement.warehouse_id),
+			ingredient_id: movement.ingredient_id,
+			warehouse_id: movement.warehouse_id,
+			on_hand: nextOnHand,
+			reserved: balance?.reserved ?? 0,
+			last_movement_at: now,
+			updated_at: now
+		});
+	});
+
+	await enqueue({
+		entityId: movementId,
+		table: 'stock_movements',
+		op: 'update',
+		payload: { deleted_at: now }
+	});
+}
+
+/** Three decimals is the precision of every quantity column. */
+function roundQuantity(value: number): number {
+	return Math.round(value * 1000) / 1000;
+}
+
+/** Optimistic balance shift; the next pull overwrites it with the server's. */
+async function shiftBalance(
+	ingredientId: string,
+	warehouseId: string,
+	delta: number,
+	at: string
+): Promise<void> {
+	const balance = await findBalance(ingredientId, warehouseId);
+	await balancesTable.put({
+		id: balanceId(ingredientId, warehouseId),
+		ingredient_id: ingredientId,
+		warehouse_id: warehouseId,
+		on_hand: roundQuantity((balance?.on_hand ?? 0) + delta),
+		reserved: balance?.reserved ?? 0,
+		last_movement_at: at,
+		updated_at: at
+	});
 }
 
 /**

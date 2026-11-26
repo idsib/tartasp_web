@@ -10,9 +10,6 @@
 	} = $props();
 </script>
 
-<div
-	class="rounded-[--radius-card] border border-cream-300 bg-white shadow-sm
-	       dark:bg-cream-100 {className}"
->
+<div class="surface-card {className}">
 	{@render children()}
 </div>

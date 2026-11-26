@@ -284,13 +284,18 @@
 		<h2 class="mb-3 text-sm font-semibold text-chocolate-900">Cliente</h2>
 
 		{#if isCreate && customers.length > 0}
-			<div class="mb-3 grid grid-cols-2 gap-2" role="group" aria-label="Tipo de cliente">
+			<div
+				class="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-cream-100 p-1 ring-1 ring-cream-300/70 dark:bg-cream-200/70 dark:ring-white/8"
+				role="group"
+				aria-label="Tipo de cliente"
+			>
 				<button
 					type="button"
 					aria-pressed={customerMode === 'new'}
-					class="h-10 rounded-lg text-sm font-medium transition-colors {customerMode === 'new'
-						? 'bg-brand-600 text-white'
-						: 'bg-chocolate-100 text-chocolate-700'}"
+					class="h-10 rounded-lg text-sm font-medium transition-all duration-[--duration-fast] {customerMode ===
+					'new'
+						? 'bg-brand-600 text-white shadow-sm dark:bg-brand-500 dark:text-white'
+						: 'text-chocolate-700 hover:bg-white/70 dark:hover:bg-white/8'}"
 					onclick={() => (customerMode = 'new')}
 				>
 					Nuevo cliente
@@ -298,9 +303,10 @@
 				<button
 					type="button"
 					aria-pressed={customerMode === 'existing'}
-					class="h-10 rounded-lg text-sm font-medium transition-colors {customerMode === 'existing'
-						? 'bg-brand-600 text-white'
-						: 'bg-chocolate-100 text-chocolate-700'}"
+					class="h-10 rounded-lg text-sm font-medium transition-all duration-[--duration-fast] {customerMode ===
+					'existing'
+						? 'bg-brand-600 text-white shadow-sm dark:bg-brand-500 dark:text-white'
+						: 'text-chocolate-700 hover:bg-white/70 dark:hover:bg-white/8'}"
 					onclick={() => (customerMode = 'existing')}
 				>
 					Cliente existente
@@ -395,7 +401,9 @@
 
 		<div class="flex flex-col gap-3">
 			{#each lines as line, index (index)}
-				<div class="rounded-lg border border-cream-300 bg-cream-50/60 p-3 dark:bg-cream-100">
+				<div
+					class="rounded-xl border border-cream-300/80 bg-cream-50/70 p-3 dark:border-white/8 dark:bg-cream-200/45"
+				>
 					<div class="mb-2 flex items-center justify-between">
 						<p class="text-xs font-medium text-chocolate-500">Línea {index + 1}</p>
 						{#if lines.length > 1}
@@ -457,7 +465,9 @@
 
 			<div class="flex flex-col gap-3">
 				{#each payments as payment, index (index)}
-					<div class="rounded-lg border border-cream-300 bg-cream-50/60 p-3 dark:bg-cream-100">
+					<div
+						class="rounded-xl border border-cream-300/80 bg-cream-50/70 p-3 dark:border-white/8 dark:bg-cream-200/45"
+					>
 						<div class="mb-2 flex items-center justify-between">
 							<p class="text-xs font-medium text-chocolate-500">Cobro {index + 1}</p>
 							<button

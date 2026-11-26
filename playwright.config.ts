@@ -9,7 +9,10 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
 	testDir: './tests/e2e',
-	timeout: 30_000,
+	// The authenticated suite talks to the real project four scenarios at a
+	// time; the slowest mobile flow can pass 30 s under that contention even
+	// though it finishes in ~18 s on its own.
+	timeout: 45_000,
 	fullyParallel: true,
 	retries: process.env.CI ? 2 : 0,
 	reporter: process.env.CI ? [['github'], ['html', { openOnFailure: false }]] : 'list',

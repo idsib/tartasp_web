@@ -1,71 +1,85 @@
 <script lang="ts">
 	/**
-	 * Bottom navigation.
+	 * Floating Liquid Glass bottom dock.
 	 *
 	 * The destinations a person actually needs while working, kept to one
-	 * thumb-reachable row. Touch targets are 44px+; active state is signalled
-	 * by color AND weight (never by color alone).
+	 * thumb-reachable capsule. Touch targets are 44px+; active state is
+	 * signalled by a frosted glass pill, duotone icon fill, color AND weight.
 	 */
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import Icon, { type IconName } from '#lib/components/ui/icon.svelte';
 
-	/**
-	 * `href` is a pathname WITHOUT the leading slash, because `resolve()` takes
-	 * pathnames that way and needs literal types to validate against the
-	 * generated route table. `as const` provides exactly that.
-	 */
-	const items = [
+	type NavItem = {
+		href: 'dashboard' | 'orders' | 'inventory' | 'calendar';
+		label: string;
+		icon: IconName;
+		match: (pathname: string) => boolean;
+	};
+
+	const items: NavItem[] = [
 		{
 			href: 'dashboard',
 			label: 'Inicio',
-			icon: '🏠',
+			icon: 'home',
 			match: (pathname: string) => pathname.startsWith('/dashboard')
 		},
 		{
 			href: 'orders',
 			label: 'Pedidos',
-			icon: '📋',
+			icon: 'orders',
 			match: (pathname: string) => pathname.startsWith('/orders')
 		},
 		{
 			href: 'inventory',
 			label: 'Stock',
-			icon: '📦',
+			icon: 'inventory',
 			match: (pathname: string) => pathname.startsWith('/inventory')
 		},
 		{
 			href: 'calendar',
 			label: 'Calendario',
-			icon: '📅',
+			icon: 'calendar',
 			match: (pathname: string) => pathname.startsWith('/calendar')
 		}
-	] as const;
+	];
 
 	const currentPath = $derived(page.url.pathname);
 </script>
 
-<nav
-	aria-label="Navegación principal"
-	class="fixed inset-x-0 bottom-0 z-40 border-t border-cream-300/60 bg-white/55 backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-white/80 dark:bg-chocolate-950/80 dark:supports-[backdrop-filter]:bg-chocolate-950/80"
-	style="padding-bottom: var(--safe-area-bottom); padding-left: var(--safe-area-left); padding-right: var(--safe-area-right)"
+<div
+	class="pointer-events-none fixed inset-x-0 bottom-0 z-40"
+	style="padding-bottom: max(0.65rem, var(--safe-area-bottom)); padding-left: max(0.75rem, var(--safe-area-left)); padding-right: max(0.75rem, var(--safe-area-right))"
 >
-	<ul class="mx-auto flex max-w-2xl">
-		{#each items as item (item.href)}
-			{@const active = item.match(currentPath)}
-			<li class="flex-1">
-				<a
-					href={resolve(item.href)}
-					aria-current={active ? 'page' : undefined}
-					class="flex h-14 flex-col items-center justify-center gap-0.5
-					       text-[11px] transition-colors duration-[--duration-fast]
-					       {active ? 'text-chocolate-900' : 'text-chocolate-500 hover:text-chocolate-700'}"
-				>
-					<span class="text-lg leading-none {active ? '' : 'opacity-60'}" aria-hidden="true">
-						{item.icon}
-					</span>
-					<span class={active ? 'font-semibold' : 'font-medium'}>{item.label}</span>
-				</a>
-			</li>
-		{/each}
-	</ul>
-</nav>
+	<nav
+		aria-label="Navegación principal"
+		class="liquid-glass-dock pointer-events-auto mx-auto max-w-lg rounded-[28px] p-1.5"
+	>
+		<ul class="relative z-10 grid grid-cols-4 gap-1">
+			{#each items as item (item.href)}
+				{@const active = item.match(currentPath)}
+				<li>
+					<a
+						href={resolve(item.href)}
+						aria-current={active ? 'page' : undefined}
+						class="group relative flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-[22px]
+						       text-[11px] tracking-tight transition-all duration-[--duration-base]
+						       active:scale-95
+						       {active
+							? 'liquid-glass-pill-active text-brand-700 dark:text-brand-300'
+							: 'text-chocolate-600 hover:bg-chocolate-900/5 hover:text-chocolate-900 dark:text-chocolate-500 dark:hover:bg-white/6 dark:hover:text-chocolate-800'}"
+					>
+						<span
+							class="transition-transform duration-[--duration-base] {active
+								? '-translate-y-0.5 scale-105'
+								: 'opacity-80 group-hover:opacity-100'}"
+						>
+							<Icon name={item.icon} filled={active} class="size-[21px]" />
+						</span>
+						<span class={active ? 'font-semibold' : 'font-medium'}>{item.label}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</nav>
+</div>

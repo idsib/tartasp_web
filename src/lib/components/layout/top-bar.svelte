@@ -1,6 +1,7 @@
 <script lang="ts">
-	/** Top bar: current section title + connection state. */
+	/** Top bar: current section title + theme switch + connection state. */
 	import logo from '#lib/assets/logo.svg';
+	import Icon from '#lib/components/ui/icon.svelte';
 	import { sync } from '#lib/stores/sync.svelte.js';
 	import { theme } from '#lib/stores/theme.svelte.js';
 
@@ -24,60 +25,65 @@
 
 	const connectionTone = $derived(
 		!sync.online
-			? 'bg-status-warn/15 text-status-warn'
+			? 'bg-status-warn/14 text-status-warn ring-status-warn/25'
 			: sync.lastError
-				? 'bg-status-danger/15 text-status-danger'
-				: 'bg-status-ok/15 text-status-ok'
+				? 'bg-status-danger/14 text-status-danger ring-status-danger/25'
+				: 'bg-status-ok/14 text-status-ok ring-status-ok/25'
+	);
+
+	const connectionIcon = $derived(
+		!sync.online ? 'wifi-off' : sync.status === 'syncing' ? 'sync' : 'wifi'
 	);
 
 	const themeLabel = $derived(
 		theme.mode === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
 	);
-	const themeIcon = $derived(theme.mode === 'dark' ? '☀' : '☾');
 </script>
 
-<header
-	class="sticky top-0 z-30 border-b border-cream-300/60 bg-white/55 shadow-[0_8px_30px_-18px_rgba(28,24,25,0.35)] backdrop-blur-2xl backdrop-saturate-150 supports-[backdrop-filter]:bg-white/80 dark:bg-chocolate-950/70 dark:supports-[backdrop-filter]:bg-chocolate-950/80"
-	style="padding-top: var(--safe-area-top)"
->
-	<div class="flex h-14 items-center justify-between gap-3 px-4">
+<header class="liquid-glass-header sticky top-0 z-30" style="padding-top: var(--safe-area-top)">
+	<div class="mx-auto flex h-14 max-w-2xl items-center justify-between gap-3 px-4">
 		<div class="flex min-w-0 items-center gap-2.5">
-			<img src={logo} alt="Tartas Paola" class="size-8 shrink-0" />
-			<h1 class="truncate text-base font-semibold text-chocolate-900">{title}</h1>
+			<div
+				class="flex size-9 shrink-0 items-center justify-center rounded-xl border border-cream-300/70 bg-white/85 p-1 shadow-xs dark:border-white/10 dark:bg-cream-200/80"
+			>
+				<img src={logo} alt="Tartas Paola" class="size-full object-contain" />
+			</div>
+			<h1 class="truncate text-base font-semibold tracking-tight text-chocolate-900">{title}</h1>
 		</div>
 
 		<div class="flex items-center gap-2">
 			<button
 				type="button"
-				class="inline-flex size-11 items-center justify-center rounded-lg text-chocolate-600 transition-colors duration-[--duration-fast] hover:bg-chocolate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+				class="inline-flex size-10 items-center justify-center rounded-full border border-cream-300/75 bg-white/65
+				       text-chocolate-700 shadow-xs transition-all duration-[--duration-fast]
+				       hover:border-brand-300 hover:bg-white hover:text-brand-600 focus-visible:outline-2
+				       focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-95
+				       dark:border-white/10 dark:bg-white/6 dark:text-chocolate-700
+				       dark:hover:border-brand-400/40 dark:hover:bg-white/12 dark:hover:text-brand-300"
 				onclick={() => theme.toggle()}
 				aria-label={themeLabel}
 				title={themeLabel}
 			>
-				<span class="text-lg leading-none" aria-hidden="true">{themeIcon}</span>
+				<Icon name={theme.mode === 'dark' ? 'sun' : 'moon'} class="size-[18px]" />
 			</button>
 
 			<span
-				class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium {connectionTone}"
+				class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset {connectionTone}"
 			>
-				<span
-					class="size-1.5 rounded-full {sync.online
-						? sync.status === 'syncing'
-							? 'animate-pulse bg-current'
-							: 'bg-current'
-						: 'bg-current'}"
-					aria-hidden="true"
-				></span>
-				{connectionLabel}
+				<Icon
+					name={connectionIcon}
+					class="size-3.5 shrink-0 {sync.online && sync.status === 'syncing' ? 'animate-spin' : ''}"
+				/>
+				<span>{connectionLabel}</span>
 			</span>
 
 			{#if actions}
 				<button
 					type="button"
-					class="size-11 rounded-lg text-chocolate-600 transition-colors duration-[--duration-fast] hover:bg-chocolate-100"
+					class="inline-flex size-10 items-center justify-center rounded-full text-chocolate-600 transition-colors duration-[--duration-fast] hover:bg-chocolate-100 dark:hover:bg-white/10"
 					aria-label="Más opciones"
 				>
-					⋮
+					<Icon name="more" class="size-5" />
 				</button>
 			{/if}
 		</div>

@@ -75,6 +75,24 @@ export type Ingredient = SyncedEntity & {
 	active: boolean;
 };
 
+/**
+ * Types a person creates by hand from the stock screen.
+ *
+ * Document movements (purchase, consumption, transfers, returns) belong to the
+ * document that produced them, so only manual rows may be undone from the
+ * ledger itself. Mirrors the `stock_movements_soft_delete` RLS policy and the
+ * guard trigger in migration 0018.
+ */
+const MANUAL_MOVEMENT_TYPES: ReadonlySet<StockMovementType> = new Set([
+	'adjustment',
+	'waste',
+	'count'
+]);
+
+export function isManualMovement(type: StockMovementType): boolean {
+	return MANUAL_MOVEMENT_TYPES.has(type);
+}
+
 /** Why stock left the business. Required for every `waste` movement. */
 export type WasteReason = {
 	id: EntityId;

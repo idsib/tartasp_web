@@ -39,10 +39,13 @@
 
 	const variants: Record<Variant, string> = {
 		primary:
-			'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 dark:bg-brand-500 dark:hover:bg-brand-400 dark:active:bg-brand-300',
-		secondary: 'bg-chocolate-100 text-chocolate-900 hover:bg-chocolate-200 active:bg-chocolate-300',
-		ghost: 'bg-transparent text-chocolate-700 hover:bg-chocolate-100 active:bg-chocolate-200',
-		danger: 'bg-status-danger text-white hover:opacity-90 active:opacity-80'
+			'bg-brand-600 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-700 active:bg-brand-800 dark:bg-brand-600 dark:shadow-brand-500/15 dark:hover:bg-brand-500 dark:active:bg-brand-400',
+		secondary:
+			'bg-chocolate-100 text-chocolate-900 hover:bg-chocolate-200 active:bg-chocolate-300 dark:bg-cream-200 dark:text-chocolate-900 dark:hover:bg-cream-300',
+		ghost:
+			'bg-transparent text-chocolate-700 hover:bg-chocolate-100 active:bg-chocolate-200 dark:text-chocolate-700 dark:hover:bg-white/8 dark:active:bg-white/12',
+		danger:
+			'bg-status-danger text-white shadow-sm shadow-status-danger/20 hover:opacity-90 active:opacity-80'
 	};
 
 	const isDisabled = $derived(disabled || loading);
@@ -51,9 +54,9 @@
 <button
 	{type}
 	{form}
-	class="inline-flex items-center justify-center gap-2 rounded-lg font-medium
-	       transition-colors duration-[--duration-fast] select-none
-	       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600
+	class="inline-flex items-center justify-center gap-2 rounded-xl font-medium
+	       transition-all duration-[--duration-fast] select-none focus-visible:outline-2
+	       focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98]
 	       disabled:pointer-events-none disabled:opacity-50
 	       {fullWidth ? 'w-full' : ''} {sizes[size]} {variants[variant]}"
 	disabled={isDisabled}

@@ -5,7 +5,7 @@
 	let { children, data }: LayoutProps = $props();
 </script>
 
-<div class="min-h-dvh pb-14">
+<div class="min-h-dvh pb-24">
 	<!-- Hidden, always accessible to assistive tech. -->
 	<dl class="sr-only">
 		<dt>Sesión</dt>

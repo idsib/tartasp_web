@@ -1,21 +1,29 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import { enhance } from '$app/forms';
 	import TopBar from '#lib/components/layout/top-bar.svelte';
 	import Card from '#lib/components/ui/card.svelte';
+	import Icon from '#lib/components/ui/icon.svelte';
 	import StatusBadge from '#lib/components/data/status-badge.svelte';
+	import ConfirmDialog from '#lib/components/ui/confirm-dialog.svelte';
 	import StockAdjustForm from '#lib/components/inventory/stock-adjust-form.svelte';
 	import {
 		MOVEMENT_TYPE_VARIANT,
 		UNIT_LABEL,
 		movementLabel
 	} from '#lib/components/inventory/labels.js';
-	import { watchInventoryDetail, type InventoryDetail } from '#lib/client/inventory/repository.js';
+	import {
+		deleteStockMovement,
+		watchInventoryDetail,
+		type InventoryDetail,
+		type StockMovementRow
+	} from '#lib/client/inventory/repository.js';
 	import { sync } from '#lib/stores/sync.svelte.js';
 	import { formatTimestamp } from '#lib/core/dates.js';
 	import { formatUnitPrice } from '#lib/core/money.js';
 	import { formatQuantity } from '#lib/core/units.js';
-	import { isLowStock } from '#lib/domain/inventory/stock.js';
+	import { isLowStock, isManualMovement } from '#lib/domain/inventory/stock.js';
 	import type { PageProps } from './$types';
 
 	/**
@@ -24,12 +32,18 @@
 	 * always means adding a corrective movement.
 	 */
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	const ingredientId = $derived(page.params.id ?? '');
 
 	let detail = $state<InventoryDetail | null>(null);
 	let loaded = $state(false);
+	let pendingDelete = $state(false);
+	let deleting = $state(false);
+	let deleteError = $state<string | null>(null);
+	let pendingMovement = $state<StockMovementRow | null>(null);
+	let deletingMovement = $state(false);
+	let movementError = $state<string | null>(null);
 
 	const canWrite = $derived(data.user.permissions.includes('catalog.write'));
 	const canAdjust = $derived(data.user.permissions.includes('inventory.adjust'));
@@ -68,6 +82,30 @@
 			isLowStock(defaultBalance?.on_hand ?? 0, ingredient.min_stock)
 	);
 
+	const isDeleted = $derived(Boolean(ingredient?.deleted_at));
+	const canDelete = $derived(canWrite && !isDeleted);
+
+	const deleteDescription = $derived.by(() => {
+		if (!ingredient) return '';
+		const base =
+			'Dejará de aparecer en el stock y en los avisos del inicio. Su historial de movimientos se conserva.';
+		const onHand = defaultBalance?.on_hand ?? 0;
+		return onHand > 0
+			? `${base} Ahora tiene ${formatQuantity(onHand, ingredient.unit)} en stock.`
+			: base;
+	});
+
+	const movementDeleteDescription = $derived.by(() => {
+		const movement = pendingMovement;
+		if (!movement) return '';
+		const label = movementLabel(movement.type, movement.quantity);
+		const quantity = ingredient
+			? formatQuantity(movement.quantity, ingredient.unit)
+			: String(movement.quantity);
+		const sign = movement.quantity > 0 ? '+' : '';
+		return `${label} de ${sign}${quantity}. El saldo se corrige solo y el movimiento queda registrado en la auditoría.`;
+	});
+
 	const wasteReasonNames = $derived(
 		new Map((detail?.wasteReasons ?? []).map((reason) => [reason.id, reason.name]))
 	);
@@ -79,6 +117,21 @@
 	function signedQuantity(quantity: number): string {
 		const formatted = formatQuantity(quantity, ingredient?.unit ?? 'unit');
 		return quantity > 0 ? `+${formatted}` : formatted;
+	}
+
+	async function confirmDeleteMovement() {
+		if (!pendingMovement) return;
+
+		deletingMovement = true;
+		movementError = null;
+		try {
+			await deleteStockMovement(pendingMovement.id);
+			pendingMovement = null;
+		} catch (error) {
+			movementError = error instanceof Error ? error.message : 'No se pudo borrar el movimiento.';
+		} finally {
+			deletingMovement = false;
+		}
 	}
 </script>
 
@@ -107,20 +160,45 @@
 			</a>
 		</div>
 	{:else}
+		{#if isDeleted}
+			<p
+				class="mb-3 rounded-xl bg-chocolate-100 px-3.5 py-2.5 text-sm text-chocolate-700 dark:bg-cream-200"
+				role="status"
+			>
+				Este ingrediente está eliminado. Su historial se conserva, pero no admite movimientos
+				nuevos.
+			</p>
+		{/if}
+
 		<div class="mb-4 flex items-center justify-between gap-2">
 			<a
 				href={resolve('inventory')}
-				class="-ml-2 inline-flex h-10 items-center rounded-lg px-2 text-sm font-medium text-chocolate-600 hover:bg-chocolate-100"
+				class="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-chocolate-600 transition-colors hover:bg-chocolate-100 dark:hover:bg-white/8"
 			>
-				← Stock
+				<Icon name="arrow-left" class="size-4" />
+				<span>Stock</span>
 			</a>
-			{#if canWrite}
-				<a
-					href={resolve('/(app)/inventory/[id]/edit', { id: ingredient.id })}
-					class="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-chocolate-700 hover:bg-chocolate-100"
-				>
-					Editar
-				</a>
+			{#if canDelete}
+				<div class="flex items-center gap-1">
+					<a
+						href={resolve('/(app)/inventory/[id]/edit', { id: ingredient.id })}
+						class="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-chocolate-700 transition-colors hover:bg-chocolate-100 dark:hover:bg-white/8"
+					>
+						<Icon name="edit" class="size-4" />
+						<span>Editar</span>
+					</a>
+					<button
+						type="button"
+						class="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-status-danger transition-colors hover:bg-status-danger/10"
+						onclick={() => {
+							deleteError = null;
+							pendingDelete = true;
+						}}
+					>
+						<Icon name="trash" class="size-4" />
+						<span>Eliminar</span>
+					</button>
+				</div>
 			{/if}
 		</div>
 
@@ -212,16 +290,17 @@
 			{/if}
 		</Card>
 
-		<div class="mb-3">
-			<StockAdjustForm
-				{ingredient}
-				warehouses={detail.warehouses}
-				balances={detail.balances}
-				wasteReasons={detail.wasteReasons}
-				recordedBy={data.user.id}
-				{canAdjust}
-			/>
-		</div>
+		{#if !isDeleted}
+			<div class="mb-3">
+				<StockAdjustForm
+					{ingredient}
+					warehouses={detail.warehouses}
+					balances={detail.balances}
+					recordedBy={data.user.id}
+					{canAdjust}
+				/>
+			</div>
+		{/if}
 
 		<!-- Historial ---------------------------------------------------------- -->
 		<Card class="p-4">
@@ -232,7 +311,10 @@
 					Todavía no hay movimientos. El primero puede ser una entrada de compra o un recuento.
 				</p>
 			{:else}
-				<ul class="mt-3 divide-y divide-cream-300" aria-label="Movimientos de stock">
+				<ul
+					class="mt-3 divide-y divide-cream-300 dark:divide-white/8"
+					aria-label="Movimientos de stock"
+				>
 					{#each detail.movements as movement (movement.id)}
 						<li class="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
 							<div class="min-w-0 flex-1">
@@ -254,17 +336,85 @@
 									<p class="mt-1 truncate text-xs text-chocolate-500">{movement.notes}</p>
 								{/if}
 							</div>
-							<p
-								class="shrink-0 text-sm font-semibold tabular-nums {movement.quantity > 0
-									? 'text-status-ok'
-									: 'text-status-danger'}"
-							>
-								{signedQuantity(movement.quantity)}
-							</p>
+							<div class="flex shrink-0 items-center gap-1.5">
+								<p
+									class="text-sm font-semibold tabular-nums {movement.quantity > 0
+										? 'text-status-ok'
+										: 'text-status-danger'}"
+								>
+									{signedQuantity(movement.quantity)}
+								</p>
+								{#if canAdjust && isManualMovement(movement.type)}
+									<button
+										type="button"
+										class="inline-flex size-9 items-center justify-center rounded-lg text-chocolate-400 transition-colors hover:bg-status-danger/10 hover:text-status-danger"
+										aria-label={`Borrar ${movementLabel(movement.type, movement.quantity)} del ${formatTimestamp(movement.occurred_at)}`}
+										onclick={() => {
+											movementError = null;
+											pendingMovement = movement;
+										}}
+									>
+										<Icon name="trash" class="size-4" />
+									</button>
+								{/if}
+							</div>
 						</li>
 					{/each}
 				</ul>
 			{/if}
 		</Card>
+
+		<form
+			id="delete-ingredient-form"
+			method="POST"
+			action="?/delete"
+			use:enhance={() => {
+				deleting = true;
+				deleteError = null;
+				return async ({ result, update }) => {
+					deleting = false;
+					if (result.type === 'failure') {
+						await update();
+					} else if (result.type === 'error') {
+						deleteError = 'No se pudo eliminar el ingrediente. Inténtalo de nuevo.';
+						await update();
+					} else {
+						pendingDelete = false;
+						await sync.sync();
+						await update();
+					}
+				};
+			}}
+		></form>
+
+		<ConfirmDialog
+			open={pendingDelete}
+			title={`¿Eliminar ${ingredient.name}?`}
+			description={deleteDescription}
+			confirmLabel="Sí, eliminar"
+			confirmForm="delete-ingredient-form"
+			busy={deleting}
+			error={deleteError ?? form?.error ?? null}
+			oncancel={() => {
+				if (deleting) return;
+				pendingDelete = false;
+				deleteError = null;
+			}}
+		/>
+
+		<ConfirmDialog
+			open={pendingMovement !== null}
+			title="¿Borrar este movimiento?"
+			description={movementDeleteDescription}
+			confirmLabel="Sí, borrar"
+			busy={deletingMovement}
+			error={movementError}
+			onconfirm={confirmDeleteMovement}
+			oncancel={() => {
+				if (deletingMovement) return;
+				pendingMovement = null;
+				movementError = null;
+			}}
+		/>
 	{/if}
 </main>

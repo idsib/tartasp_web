@@ -261,12 +261,19 @@ async function applyMutation(target: MutationTarget, entry: OutboxEntry): Promis
 	let result: MutationResult;
 
 	switch (entry.op) {
-		case 'insert':
-		case 'update': {
+		case 'insert': {
 			result = (await target.upsert(
 				{ ...entry.payload, id: entry.entityId },
 				{ onConflict: 'id', ignoreDuplicates: APPEND_ONLY_TABLES.has(entry.table) }
 			)) as MutationResult;
+			break;
+		}
+		case 'update': {
+			// A real UPDATE, not an upsert: the ledger allows soft deletes
+			// (`deleted_at`) but the append-only INSERT must never be replayed
+			// as an insert with `ignoreDuplicates`. It also lets callers queue
+			// a partial payload without carrying every NOT NULL column.
+			result = (await target.update(entry.payload).eq('id', entry.entityId)) as MutationResult;
 			break;
 		}
 		case 'delete': {

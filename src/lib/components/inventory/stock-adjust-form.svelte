@@ -1,14 +1,14 @@
 <script lang="ts">
 	import Card from '#lib/components/ui/card.svelte';
 	import Button from '#lib/components/ui/button.svelte';
+	import Icon, { type IconName } from '#lib/components/ui/icon.svelte';
 	import Input from '#lib/components/ui/input.svelte';
 	import Select from '#lib/components/ui/select.svelte';
 	import { UNIT_LABEL } from './labels.js';
 	import {
 		adjustStock,
 		type IngredientRow,
-		type StockBalanceRow,
-		type WasteReasonRow
+		type StockBalanceRow
 	} from '#lib/client/inventory/repository.js';
 	import type { Warehouses } from '#lib/client/db/schema.js';
 	import { countDelta } from '#lib/domain/inventory/stock.js';
@@ -18,41 +18,38 @@
 	/**
 	 * Manual stock movement form.
 	 *
-	 * Four intents, one ledger: an entry and an exit are both `adjustment` with
-	 * different signs, waste is `waste` (with a reason) and a count stores the
-	 * delta needed to match what was physically counted. The person never has
-	 * to type a negative number.
+	 * Three intents, one ledger: an entry and an exit are both `adjustment`
+	 * with different signs, and a count stores the delta needed to match what
+	 * was physically counted. The person never has to type a negative number.
+	 * Waste stays supported by the ledger for documents and old rows, but it
+	 * is no longer an intent of this screen.
 	 */
 
-	type Mode = 'entrada' | 'salida' | 'merma' | 'recuento';
+	type Mode = 'entrada' | 'salida' | 'recuento';
 
 	let {
 		ingredient,
 		warehouses,
 		balances,
-		wasteReasons,
 		recordedBy,
 		canAdjust
 	}: {
 		ingredient: IngredientRow;
 		warehouses: Warehouses[];
 		balances: StockBalanceRow[];
-		wasteReasons: WasteReasonRow[];
 		recordedBy: string | null;
 		canAdjust: boolean;
 	} = $props();
 
-	const MODES: { value: Mode; label: string }[] = [
-		{ value: 'entrada', label: 'Entrada' },
-		{ value: 'salida', label: 'Salida' },
-		{ value: 'merma', label: 'Merma' },
-		{ value: 'recuento', label: 'Recuento' }
+	const MODES: { value: Mode; label: string; icon: IconName }[] = [
+		{ value: 'entrada', label: 'Entrada', icon: 'entry' },
+		{ value: 'salida', label: 'Salida', icon: 'exit' },
+		{ value: 'recuento', label: 'Recuento', icon: 'count' }
 	];
 
 	let mode = $state<Mode>('entrada');
 	let warehouseId = $state('');
 	let quantity = $state('');
-	let wasteReasonId = $state('');
 	let notes = $state('');
 	let busy = $state(false);
 	let error = $state<string | null>(null);
@@ -75,7 +72,7 @@
 	const delta = $derived.by(() => {
 		if (parsedQuantity === null) return null;
 		if (mode === 'entrada') return parsedQuantity;
-		if (mode === 'salida' || mode === 'merma') return -parsedQuantity;
+		if (mode === 'salida') return -parsedQuantity;
 		return countDelta(parsedQuantity, onHand);
 	});
 
@@ -88,9 +85,7 @@
 			? 'Cantidad contada'
 			: mode === 'entrada'
 				? 'Cantidad que entra'
-				: mode === 'merma'
-					? 'Cantidad perdida'
-					: 'Cantidad que sale'
+				: 'Cantidad que sale'
 	);
 
 	const quantityHint = $derived.by(() => {
@@ -143,13 +138,12 @@
 			return;
 		}
 
-		const type = mode === 'merma' ? 'waste' : mode === 'recuento' ? 'count' : 'adjustment';
+		const type = mode === 'recuento' ? 'count' : 'adjustment';
 		const parsed = stockMovementInputSchema.safeParse({
 			ingredientId: ingredient.id,
 			warehouseId,
 			type,
 			quantity: delta,
-			wasteReasonId: type === 'waste' ? wasteReasonId || null : null,
 			notes: notes.trim() || undefined
 		});
 		if (!parsed.success) {
@@ -165,14 +159,12 @@
 				warehouseId,
 				type,
 				quantity: delta,
-				wasteReasonId: type === 'waste' ? wasteReasonId : null,
 				notes: notes.trim(),
 				recordedBy
 			});
 			success = `${mode === 'recuento' ? 'Recuento guardado' : 'Movimiento registrado'}. Quedan ${formatQuantity(resulting, ingredient.unit)}.`;
 			quantity = '';
 			notes = '';
-			wasteReasonId = '';
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : 'No se pudo registrar el movimiento.';
 		} finally {
@@ -193,18 +185,23 @@
 
 	{#if canAdjust && warehouses.length > 0}
 		<form class="mt-4 flex flex-col gap-3" onsubmit={submit}>
-			<div class="grid grid-cols-4 gap-1" role="group" aria-label="Tipo de movimiento">
+			<div
+				class="grid grid-cols-3 gap-1 rounded-xl bg-cream-100 p-1 ring-1 ring-cream-300/70 dark:bg-cream-200/70 dark:ring-white/8"
+				role="group"
+				aria-label="Tipo de movimiento"
+			>
 				{#each MODES as option (option.value)}
 					<button
 						type="button"
 						aria-pressed={mode === option.value}
 						onclick={() => selectMode(option.value)}
-						class="h-10 rounded-lg text-xs font-medium transition-colors
+						class="inline-flex h-10 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-medium transition-all duration-[--duration-fast]
 						       {mode === option.value
-							? 'bg-chocolate-900 text-white'
-							: 'bg-chocolate-100 text-chocolate-800 hover:bg-chocolate-200'}"
+							? 'bg-brand-600 text-white shadow-sm dark:bg-brand-500 dark:text-white'
+							: 'text-chocolate-700 hover:bg-white/70 hover:text-chocolate-900 dark:text-chocolate-700 dark:hover:bg-white/8'}"
 					>
-						{option.label}
+						<Icon name={option.icon} class="size-3.5 shrink-0" />
+						<span>{option.label}</span>
 					</button>
 				{/each}
 			</div>
@@ -224,15 +221,6 @@
 				hint={quantityHint}
 				placeholder="0"
 			/>
-
-			{#if mode === 'merma'}
-				<Select label="Motivo de la merma" bind:value={wasteReasonId} required>
-					<option value="">Elige un motivo</option>
-					{#each wasteReasons as reason (reason.id)}
-						<option value={reason.id}>{reason.name}</option>
-					{/each}
-				</Select>
-			{/if}
 
 			<Input label="Nota" bind:value={notes} placeholder="Opcional: proveedor, lote, incidencia…" />
 

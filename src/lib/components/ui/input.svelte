@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Icon from '#lib/components/ui/icon.svelte';
+
 	let {
 		value = $bindable(''),
 		type = 'text',
@@ -52,30 +54,41 @@
 		</label>
 	{/if}
 
-	<input
-		id={inputId}
-		{name}
-		{type}
-		{placeholder}
-		{required}
-		{disabled}
-		{inputmode}
-		{autocomplete}
-		{list}
-		{oninput}
-		aria-invalid={invalid}
-		aria-describedby={describedBy}
-		bind:value
-		class="h-11 rounded-lg border px-3 text-base
-			{invalid
-			? 'border-status-danger focus:border-status-danger'
-			: 'border-cream-300 focus:border-chocolate-600'}
-			bg-white text-chocolate-900
-			outline-none
-			focus:ring-2 dark:bg-cream-200
-			{invalid ? 'focus:ring-status-danger/30' : 'focus:ring-chocolate-600/30'}
-			disabled:bg-cream-100 disabled:text-chocolate-400"
-	/>
+	<div class="relative">
+		{#if type === 'search'}
+			<span
+				class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-chocolate-400"
+				aria-hidden="true"
+			>
+				<Icon name="search" class="size-4" />
+			</span>
+		{/if}
+		<input
+			id={inputId}
+			{name}
+			{type}
+			{placeholder}
+			{required}
+			{disabled}
+			{inputmode}
+			{autocomplete}
+			{list}
+			{oninput}
+			aria-invalid={invalid}
+			aria-describedby={describedBy}
+			bind:value
+			class="h-11 w-full rounded-xl border px-3 text-base transition-colors duration-[--duration-fast]
+				{type === 'search' ? 'pl-9' : ''}
+				{invalid
+				? 'border-status-danger focus:border-status-danger'
+				: 'border-cream-300 focus:border-brand-500 dark:border-chocolate-300/70 dark:focus:border-brand-400'}
+				bg-white text-chocolate-900 outline-none
+				placeholder:text-chocolate-400
+				focus:ring-2 dark:bg-cream-200/80
+				{invalid ? 'focus:ring-status-danger/25' : 'focus:ring-brand-500/20'}
+				disabled:bg-cream-100 disabled:text-chocolate-400 dark:disabled:bg-cream-100"
+		/>
+	</div>
 
 	{#if hint}
 		<p id={describedBy} class="text-xs {invalid ? 'text-status-danger' : 'text-chocolate-500'}">

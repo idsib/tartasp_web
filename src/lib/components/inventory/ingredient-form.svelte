@@ -131,7 +131,7 @@
 		<!-- eslint-disable svelte/no-navigation-without-resolve -->
 		<a
 			href={cancelHref}
-			class="inline-flex h-11 flex-1 items-center justify-center rounded-lg bg-chocolate-100 px-4 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200"
+			class="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-chocolate-100 px-4 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200 dark:bg-cream-200 dark:hover:bg-cream-300"
 		>
 			Cancelar
 		</a>

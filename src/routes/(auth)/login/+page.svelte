@@ -4,7 +4,9 @@
 	import logo from '#lib/assets/logo.svg';
 	import Card from '#lib/components/ui/card.svelte';
 	import Button from '#lib/components/ui/button.svelte';
+	import Icon from '#lib/components/ui/icon.svelte';
 	import Input from '#lib/components/ui/input.svelte';
+	import { theme } from '#lib/stores/theme.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -24,8 +26,12 @@
 	});
 
 	const fieldError = $derived(form?.error ?? error);
+	const themeLabel = $derived(
+		theme.mode === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
+	);
 
 	async function onSubmit(event: SubmitEvent) {
+		event.preventDefault();
 		error = null;
 		// `use:enhance`-free submission keeps this Phase 0 simple: the form
 		// action runs, and on success we navigate. Superforms replaces this in
@@ -34,7 +40,7 @@
 		submitting = true;
 
 		try {
-			const response = await fetch('/login', {
+			const response = await fetch('/login?/signin', {
 				method: 'POST',
 				body: formData,
 				headers: { 'x-sveltekit-action': 'true' }
@@ -58,14 +64,32 @@
 </svelte:head>
 
 <main
-	class="flex min-h-dvh flex-col items-center justify-center px-4 py-8"
+	class="relative flex min-h-dvh flex-col items-center justify-center px-4 py-8"
 	style="padding-top: calc(var(--safe-area-top) + 2rem); padding-bottom: calc(var(--safe-area-bottom) + 2rem)"
 >
+	<div class="absolute top-4 right-4" style="top: max(1rem, var(--safe-area-top))">
+		<button
+			type="button"
+			onclick={() => theme.toggle()}
+			aria-label={themeLabel}
+			title={themeLabel}
+			class="inline-flex size-10 items-center justify-center rounded-full border border-cream-300/80 bg-white/75
+			       text-chocolate-700 shadow-xs backdrop-blur-md transition-all hover:border-brand-300 hover:text-brand-600
+			       active:scale-95 dark:border-white/10 dark:bg-cream-100/80 dark:hover:border-brand-400/40 dark:hover:text-brand-300"
+		>
+			<Icon name={theme.mode === 'dark' ? 'sun' : 'moon'} class="size-[18px]" />
+		</button>
+	</div>
+
 	<div class="w-full max-w-sm">
 		<div class="mb-6 text-center">
-			<img src={logo} alt="Tartas Paola" class="mx-auto h-20 w-20 sm:h-28 sm:w-28" />
-			<h1 class="mt-3 text-xl font-semibold text-chocolate-900">Tartas Paola</h1>
-			<p class="text-sm text-chocolate-500">Acceso para el personal autorizado</p>
+			<div
+				class="surface-card mx-auto flex size-20 items-center justify-center rounded-3xl p-2.5 sm:size-24"
+			>
+				<img src={logo} alt="Tartas Paola" class="size-full object-contain" />
+			</div>
+			<h1 class="mt-4 text-xl font-bold tracking-tight text-chocolate-900">Tartas Paola</h1>
+			<p class="mt-0.5 text-sm text-chocolate-500">Acceso para el personal autorizado</p>
 		</div>
 
 		<Card class="p-4 sm:p-5">

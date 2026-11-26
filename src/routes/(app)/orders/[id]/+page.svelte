@@ -5,6 +5,7 @@
 	import TopBar from '#lib/components/layout/top-bar.svelte';
 	import Card from '#lib/components/ui/card.svelte';
 	import Button from '#lib/components/ui/button.svelte';
+	import Icon from '#lib/components/ui/icon.svelte';
 	import Input from '#lib/components/ui/input.svelte';
 	import Select from '#lib/components/ui/select.svelte';
 	import MoneyInput from '#lib/components/ui/money-input.svelte';
@@ -192,17 +193,19 @@
 		<div class="mb-4 flex items-center justify-between gap-2">
 			<a
 				href={resolve('orders')}
-				class="-ml-2 inline-flex h-10 items-center rounded-lg px-2 text-sm font-medium text-chocolate-600 hover:bg-chocolate-100"
+				class="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-chocolate-600 transition-colors hover:bg-chocolate-100 dark:hover:bg-white/8"
 			>
-				← Pedidos
+				<Icon name="arrow-left" class="size-4" />
+				<span>Pedidos</span>
 			</a>
 			<div class="flex items-center gap-2">
 				{#if order.status !== 'cancelled'}
 					<a
 						href={resolve('/(app)/orders/[id]/edit', { id: order.id })}
-						class="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-chocolate-700 hover:bg-chocolate-100"
+						class="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-chocolate-700 transition-colors hover:bg-chocolate-100 dark:hover:bg-white/8"
 					>
-						Editar
+						<Icon name="edit" class="size-4" />
+						<span>Editar</span>
 					</a>
 				{/if}
 				<OrderStatus status={order.status} />
@@ -255,7 +258,9 @@
 			</dl>
 
 			{#if order.notes}
-				<p class="mt-3 rounded-lg bg-cream-100 px-3 py-2 text-sm text-chocolate-700">
+				<p
+					class="mt-3 rounded-xl bg-cream-100 px-3 py-2 text-sm text-chocolate-700 dark:bg-cream-200/70"
+				>
 					{order.notes}
 				</p>
 			{/if}
@@ -264,7 +269,7 @@
 		<!-- Líneas --------------------------------------------------------------- -->
 		<Card class="mb-3 p-4">
 			<h2 class="mb-2 text-sm font-semibold text-chocolate-900">Pedido</h2>
-			<ul class="divide-y divide-cream-300">
+			<ul class="divide-y divide-cream-300 dark:divide-white/8">
 				{#each detail.lines as line (line.id)}
 					<li class="flex items-start justify-between gap-3 py-2 first:pt-0 last:pb-0">
 						<div class="min-w-0">
@@ -288,7 +293,9 @@
 				{/each}
 			</ul>
 
-			<dl class="mt-3 flex flex-col gap-1 border-t border-cream-300 pt-3 text-sm">
+			<dl
+				class="mt-3 flex flex-col gap-1 border-t border-cream-300 pt-3 text-sm dark:border-white/8"
+			>
 				<div class="flex justify-between">
 					<dt class="text-chocolate-500">Subtotal</dt>
 					<dd class="text-chocolate-900 tabular-nums">{formatMoney(order.subtotal)}</dd>
@@ -310,7 +317,7 @@
 			</div>
 
 			{#if detail.payments.length > 0}
-				<ul class="divide-y divide-cream-300">
+				<ul class="divide-y divide-cream-300 dark:divide-white/8">
 					{#each detail.payments as payment (payment.id)}
 						<li class="flex items-start justify-between gap-3 py-2">
 							<div>
@@ -335,7 +342,7 @@
 			{/if}
 
 			{#if order.status !== 'cancelled' && pending > 0}
-				<form class="mt-3 border-t border-cream-300 pt-3" onsubmit={addPayment}>
+				<form class="mt-3 border-t border-cream-300 pt-3 dark:border-white/8" onsubmit={addPayment}>
 					<p class="mb-2 text-xs font-medium text-chocolate-500">Registrar un cobro</p>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<MoneyInput label="Importe" bind:value={amount} />

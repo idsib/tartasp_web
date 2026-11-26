@@ -64,7 +64,7 @@
 		// Click on the backdrop (dispatched to the dialog itself).
 		if (event.target === dialog && !busy) oncancel();
 	}}
-	class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-cream-300 bg-white p-0 text-chocolate-900 shadow-xl backdrop:bg-chocolate-950/40 dark:bg-cream-100"
+	class="surface-card m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl p-0 text-chocolate-900 shadow-2xl backdrop:bg-chocolate-950/55 backdrop:backdrop-blur-xs"
 >
 	<!-- The padding lives on this inner box: clicks on it must not count as
 	     backdrop clicks, or brushing the dialog edge would dismiss it. -->

@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import TopBar from '#lib/components/layout/top-bar.svelte';
 	import EmptyState from '#lib/components/data/empty-state.svelte';
+	import Icon from '#lib/components/ui/icon.svelte';
 	import OrderStatus from '#lib/components/orders/order-status.svelte';
 	import {
 		watchOrdersOverview,
@@ -87,43 +88,46 @@
 
 <TopBar title="Pedidos" />
 
-<main class="mx-auto max-w-2xl px-4 py-4 pb-24">
+<main class="mx-auto max-w-2xl px-4 py-5 pb-28">
 	{#if createdCode}
 		<div
-			class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-status-ok/15 px-3 py-2 text-sm text-status-ok"
+			class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-status-ok/14 px-3.5 py-2.5 text-sm text-status-ok ring-1 ring-status-ok/25 ring-inset"
 			role="status"
 		>
 			<p>Pedido <strong class="font-semibold">{createdCode}</strong> registrado correctamente.</p>
 			<button
 				type="button"
-				class="shrink-0 font-medium"
+				class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-status-ok/15"
 				onclick={dismissBanner}
 				aria-label="Cerrar"
 			>
-				✕
+				<Icon name="close" class="size-4" />
 			</button>
 		</div>
 	{/if}
 
 	{#if deletedCode}
 		<div
-			class="mb-4 flex items-start justify-between gap-3 rounded-lg bg-chocolate-100 px-3 py-2 text-sm text-chocolate-700"
+			class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-chocolate-100 px-3.5 py-2.5 text-sm text-chocolate-700 dark:bg-cream-200"
 			role="status"
 		>
 			<p>Pedido <strong class="font-semibold">{deletedCode}</strong> eliminado.</p>
 			<button
 				type="button"
-				class="shrink-0 font-medium"
+				class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-chocolate-200 dark:hover:bg-white/10"
 				onclick={dismissBanner}
 				aria-label="Cerrar"
 			>
-				✕
+				<Icon name="close" class="size-4" />
 			</button>
 		</div>
 	{/if}
 
 	{#if pendingWrites > 0}
-		<p class="mb-4 rounded-lg bg-status-warn/15 px-3 py-2 text-xs text-status-warn" role="status">
+		<p
+			class="mb-4 rounded-xl bg-status-warn/14 px-3.5 py-2.5 text-xs font-medium text-status-warn ring-1 ring-status-warn/25 ring-inset"
+			role="status"
+		>
 			{pendingWrites === 1
 				? '1 cambio pendiente de sincronizar'
 				: `${pendingWrites} cambios pendientes de sincronizar`}
@@ -143,15 +147,17 @@
 		<div class="flex shrink-0 items-center gap-2">
 			<a
 				href={resolve('orders/customers')}
-				class="inline-flex h-11 items-center justify-center rounded-lg bg-chocolate-100 px-3 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200"
+				class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-chocolate-100 px-3.5 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200 dark:bg-cream-200 dark:hover:bg-cream-300"
 			>
-				Clientes
+				<Icon name="users" class="size-4" />
+				<span>Clientes</span>
 			</a>
 			<a
 				href={resolve('orders/new')}
-				class="inline-flex h-11 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white transition-colors hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400"
+				class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white shadow-sm shadow-brand-600/20 transition-all hover:bg-brand-700 active:scale-[0.98] dark:bg-brand-600 dark:hover:bg-brand-500"
 			>
-				+ Nuevo
+				<Icon name="plus" class="size-4" />
+				<span>Nuevo</span>
 			</a>
 		</div>
 	</div>
@@ -168,7 +174,7 @@
 		{#each [{ title: 'Próximas entregas', rows: upcoming }, { title: 'Historial', rows: history }] as group (group.title)}
 			{#if group.rows.length > 0}
 				<section class="mb-5" aria-label={group.title}>
-					<h2 class="mb-2 text-xs font-semibold tracking-wide text-chocolate-500 uppercase">
+					<h2 class="mb-2.5 text-xs font-semibold tracking-wider text-chocolate-500 uppercase">
 						{group.title}
 					</h2>
 
@@ -177,7 +183,7 @@
 							<li>
 								<a
 									href={resolve('/(app)/orders/[id]', { id: order.id })}
-									class="flex items-start justify-between gap-3 rounded-[--radius-card] border border-cream-300 bg-white p-3.5 shadow-sm transition-colors hover:bg-cream-50 dark:bg-cream-100 dark:hover:bg-cream-200"
+									class="surface-card surface-card-interactive flex items-start justify-between gap-3 p-3.5"
 								>
 									<div class="min-w-0 flex-1">
 										<div class="flex flex-wrap items-center gap-2">

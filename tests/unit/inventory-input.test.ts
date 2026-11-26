@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseQuantityInput, quantityToInput } from '#lib/core/units.js';
+import { isManualMovement } from '#lib/domain/inventory/stock.js';
 import { ingredientFormSchema, stockMovementInputSchema } from '#lib/schemas/inventory.js';
 
 const INGREDIENT_ID = '11111111-1111-4111-8111-111111111111';
@@ -102,5 +103,19 @@ describe('stock movement schema', () => {
 		expect(
 			stockMovementInputSchema.safeParse({ ...base, type: 'count', quantity: 1 }).success
 		).toBe(true);
+	});
+});
+
+describe('manual movement guard', () => {
+	it('only lets people undo movements they created by hand', () => {
+		expect(isManualMovement('adjustment')).toBe(true);
+		expect(isManualMovement('waste')).toBe(true);
+		expect(isManualMovement('count')).toBe(true);
+
+		expect(isManualMovement('purchase')).toBe(false);
+		expect(isManualMovement('consumption')).toBe(false);
+		expect(isManualMovement('transfer_in')).toBe(false);
+		expect(isManualMovement('transfer_out')).toBe(false);
+		expect(isManualMovement('return')).toBe(false);
 	});
 });

@@ -31,14 +31,22 @@ class ThemeState {
 
 	constructor() {
 		if (typeof window !== 'undefined') {
-			window.document.documentElement.classList.toggle('dark', this.mode === 'dark');
+			this.applyToDocument(this.mode);
+		}
+	}
+
+	private applyToDocument(mode: ThemeMode): void {
+		window.document.documentElement.classList.toggle('dark', mode === 'dark');
+		const meta = window.document.querySelector('meta[name="theme-color"]');
+		if (meta) {
+			meta.setAttribute('content', mode === 'dark' ? '#0e0b0a' : '#fcf8f4');
 		}
 	}
 
 	setMode(mode: ThemeMode): void {
 		this.mode = mode;
 		if (typeof window !== 'undefined') {
-			window.document.documentElement.classList.toggle('dark', mode === 'dark');
+			this.applyToDocument(mode);
 			try {
 				window.localStorage.setItem(STORAGE_KEY, mode);
 			} catch {

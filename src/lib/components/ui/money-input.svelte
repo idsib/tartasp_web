@@ -53,12 +53,13 @@
 			autocomplete="off"
 			bind:value
 			aria-invalid={invalid}
-			class="h-11 w-full rounded-lg border px-3 pr-9 text-base text-chocolate-900
-			       outline-none focus:ring-2 dark:bg-cream-200
+			class="h-11 w-full rounded-xl border bg-white px-3 pr-9 text-base text-chocolate-900
+			       transition-colors duration-[--duration-fast] outline-none placeholder:text-chocolate-400
+			       focus:ring-2 dark:bg-cream-200/80
 			       {invalid
-				? 'border-status-danger focus:border-status-danger focus:ring-status-danger/30'
-				: 'border-cream-300 focus:border-chocolate-600 focus:ring-chocolate-600/30'}
-			       disabled:bg-cream-100 disabled:text-chocolate-400"
+				? 'border-status-danger focus:border-status-danger focus:ring-status-danger/25'
+				: 'border-cream-300 focus:border-brand-500 focus:ring-brand-500/20 dark:border-chocolate-300/70 dark:focus:border-brand-400'}
+			       disabled:bg-cream-100 disabled:text-chocolate-400 dark:disabled:bg-cream-100"
 		/>
 		<span
 			class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-chocolate-400"

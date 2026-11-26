@@ -113,6 +113,7 @@ export type Database = {
 					active: boolean;
 					created_at: string;
 					updated_at: string;
+					deleted_at: string | null;
 				};
 				Insert: Loose<Database['public']['Tables']['ingredients']['Row']>;
 				Update: Loose<Database['public']['Tables']['ingredients']['Row']>;
@@ -155,6 +156,7 @@ export type Database = {
 					notes: string | null;
 					created_at: string;
 					updated_at: string;
+					deleted_at: string | null;
 				};
 				Insert: Loose<Database['public']['Tables']['stock_movements']['Row']>;
 				Update: Loose<Database['public']['Tables']['stock_movements']['Row']>;

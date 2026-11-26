@@ -69,6 +69,13 @@ export function formatTimestamp(iso: string, locale = 'es-ES'): string {
 	}).format(new Date(iso));
 }
 
+/** Clock time of a timestamp ("10:43"), in the bakery's local timezone. */
+export function formatTime(iso: string, locale = 'es-ES'): string {
+	return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(
+		new Date(iso)
+	);
+}
+
 /** Short weekday name (Mon..Sun) for a date, 0 = Monday. */
 export function weekdayIndex(iso: string): number {
 	const day = fromIsoDate(iso).getDay();

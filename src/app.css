@@ -10,19 +10,19 @@
 
 @theme {
 	/* ---- Brand ------------------------------------------------------------ */
-	--color-chocolate-950: #0f0d0e;
-	--color-chocolate-900: #1c1819;
-	--color-chocolate-800: #2c2527;
-	--color-chocolate-700: #41373a;
-	--color-chocolate-600: #5d4d51;
-	--color-chocolate-500: #7c666b;
-	--color-chocolate-400: #a58b91;
-	--color-chocolate-300: #c4b2b6;
+	--color-chocolate-950: #0f0c0d;
+	--color-chocolate-900: #1e1719;
+	--color-chocolate-800: #2f2528;
+	--color-chocolate-700: #46393c;
+	--color-chocolate-600: #635055;
+	--color-chocolate-500: #826b70;
+	--color-chocolate-400: #a89095;
+	--color-chocolate-300: #c8b6ba;
 
 	/* Light-mode surface ramps referenced by the UI kit (buttons, hovers). */
-	--color-chocolate-50: #faf6f3;
-	--color-chocolate-100: #f1e6dd;
-	--color-chocolate-200: #e6d6c8;
+	--color-chocolate-50: #fbf7f4;
+	--color-chocolate-100: #f3eae2;
+	--color-chocolate-200: #e7d8cc;
 
 	--color-strawberry-50: #fdf2f5;
 	--color-strawberry-100: #fce7ee;
@@ -33,10 +33,10 @@
 	--color-strawberry-600: #d92b74;
 	--color-strawberry-700: #b61c5d;
 
-	--color-cream-50: #fdfaf7;
-	--color-cream-100: #faf4ee;
-	--color-cream-200: #f3e7db;
-	--color-cream-300: #e9d5c2;
+	--color-cream-50: #fcf8f4;
+	--color-cream-100: #f7efe7;
+	--color-cream-200: #efe2d5;
+	--color-cream-300: #e3ceb9;
 
 	/* ---- Brand (Tartas Paola) ------------------------------------------------ */
 	--color-brand-50: #e6f7f8;
@@ -51,21 +51,21 @@
 	--color-brand-900: #0a3f46;
 
 	/* Semantic status colors */
-	--color-status-ok: #2f9e6e;
-	--color-status-warn: #d99a1b;
-	--color-status-danger: #d64545;
-	--color-status-info: #3b82c4;
+	--color-status-ok: #258e60;
+	--color-status-warn: #cc8a12;
+	--color-status-danger: #cf3d3d;
+	--color-status-info: #2e75b8;
 
 	/* ---- Typography ------------------------------------------------------- */
 	--font-sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
 	--font-mono: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
 
 	/* ---- Radii: softer, friendlier for a bakery --------------------------- */
-	--radius-card: 1rem;
+	--radius-card: 1.125rem;
 
 	/* ---- Motion: short, mobile-friendly ---------------------------------- */
 	--duration-fast: 150ms;
-	--duration-base: 200ms;
+	--duration-base: 220ms;
 
 	/* ---- Breakpoints driven by the phone-first design -------------------- */
 	--breakpoint-xs: 22.5rem; /* 360px */
@@ -81,53 +81,82 @@
 	--safe-area-left: env(safe-area-inset-left, 0px);
 	--safe-area-right: env(safe-area-inset-right, 0px);
 
+	--glass-bg: rgba(255, 255, 255, 0.56);
+	--glass-bg-fallback: rgba(255, 255, 255, 0.88);
+	--glass-border: rgba(255, 255, 255, 0.72);
+	--glass-outer-ring: rgba(30, 23, 25, 0.08);
+	--glass-specular: rgba(255, 255, 255, 0.85);
+	--glass-shadow: 0 14px 36px -10px rgba(30, 23, 25, 0.22), 0 4px 12px -4px rgba(30, 23, 25, 0.08);
+	--glass-header-bg: rgba(252, 248, 244, 0.68);
+	--glass-header-border: rgba(227, 206, 185, 0.55);
+	--glass-pill-active-bg: linear-gradient(
+		180deg,
+		rgba(3, 152, 158, 0.16) 0%,
+		rgba(3, 152, 158, 0.09) 100%
+	);
+	--glass-pill-active-ring: rgba(3, 152, 158, 0.28);
+
 	/* `color-scheme` lets native inputs (date pickers, scrollbars) follow. */
 	color-scheme: light;
 }
 
 /*
- * Dark theme (Tartas Paola, bakery-night edition).
+ * Dark theme (Tartas Paola — velvet cocoa & luminous glass edition).
  *
- * The same token names serve both modes: background surfaces come from the
- * cream ladder and text from the inverted chocolate ladder, so every existing
- * utility (bg-cream-*, text-chocolate-*, border-cream-*) flips automatically.
+ * Crisp tonal separation between obsidian-cocoa canvas, elevated cards, and
+ * interactive surfaces, paired with luminous teal accents and soft specular rims.
  */
 .dark {
 	color-scheme: dark;
 
-	--color-cream-50: #15100d;
-	--color-cream-100: #1d1512;
-	--color-cream-200: #2a1e19;
-	--color-cream-300: #3d2c25;
+	--color-cream-50: #0e0b0a;
+	--color-cream-100: #181311;
+	--color-cream-200: #231c19;
+	--color-cream-300: #342924;
 
-	--color-chocolate-950: #0b0807;
-	--color-chocolate-900: #f4e9e0;
-	--color-chocolate-800: #e8d7ca;
-	--color-chocolate-700: #d5b8a8;
-	--color-chocolate-600: #bd9a87;
-	--color-chocolate-500: #a07c6e;
-	--color-chocolate-400: #8a6a5e;
-	--color-chocolate-300: #4a3a33;
-	--color-chocolate-200: #382b25;
-	--color-chocolate-100: #2b211b;
-	--color-chocolate-50: #1d1512;
+	--color-chocolate-950: #080606;
+	--color-chocolate-900: #f7efe8;
+	--color-chocolate-800: #e6d7cc;
+	--color-chocolate-700: #cbb4a5;
+	--color-chocolate-600: #ad9384;
+	--color-chocolate-500: #8e7568;
+	--color-chocolate-400: #755e53;
+	--color-chocolate-300: #463731;
+	--color-chocolate-200: #302521;
+	--color-chocolate-100: #231b18;
+	--color-chocolate-50: #181311;
 
-	--color-brand-50: #0c3438;
-	--color-brand-100: #0f4248;
-	--color-brand-200: #12636c;
-	--color-brand-300: #167f89;
-	--color-brand-400: #1ca2aa;
-	--color-brand-500: #20b3bc;
-	--color-brand-600: #03989e;
-	--color-brand-700: #02757f;
-	--color-brand-800: #045e67;
-	--color-brand-900: #06454d;
+	--color-brand-50: #0b2d31;
+	--color-brand-100: #0f3f45;
+	--color-brand-200: #145b63;
+	--color-brand-300: #2dd4db;
+	--color-brand-400: #1fbcc3;
+	--color-brand-500: #0fa3aa;
+	--color-brand-600: #0b8a91;
+	--color-brand-700: #086f75;
+	--color-brand-800: #06575c;
+	--color-brand-900: #043e42;
 
-	/* Brighter status hues read better on dark backgrounds. */
-	--color-status-ok: #3fc184;
-	--color-status-warn: #eaa93e;
-	--color-status-danger: #e06868;
-	--color-status-info: #62a0e0;
+	/* Luminous status hues read crisply on dark velvet surfaces. */
+	--color-status-ok: #3cd08d;
+	--color-status-warn: #f4b644;
+	--color-status-danger: #f06d6d;
+	--color-status-info: #64a8eb;
+
+	--glass-bg: rgba(24, 19, 17, 0.58);
+	--glass-bg-fallback: rgba(24, 19, 17, 0.9);
+	--glass-border: rgba(255, 240, 228, 0.14);
+	--glass-outer-ring: rgba(0, 0, 0, 0.55);
+	--glass-specular: rgba(255, 244, 234, 0.18);
+	--glass-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.72), 0 6px 16px -4px rgba(0, 0, 0, 0.45);
+	--glass-header-bg: rgba(14, 11, 10, 0.65);
+	--glass-header-border: rgba(255, 240, 228, 0.09);
+	--glass-pill-active-bg: linear-gradient(
+		180deg,
+		rgba(45, 212, 219, 0.2) 0%,
+		rgba(15, 163, 170, 0.11) 100%
+	);
+	--glass-pill-active-ring: rgba(45, 212, 219, 0.3);
 }
 
 html {
@@ -139,10 +168,141 @@ html {
 
 body {
 	background-color: var(--color-cream-50);
+	background-image:
+		radial-gradient(60rem 28rem at 12% -6%, rgba(3, 152, 158, 0.09), transparent 65%),
+		radial-gradient(48rem 24rem at 92% 4%, rgba(234, 76, 144, 0.06), transparent 60%);
+	background-attachment: fixed;
 	color: var(--color-chocolate-900);
 	/* Long operations in the kitchen: allow text selection, kill tap highlight. */
 	-webkit-tap-highlight-color: transparent;
 	overscroll-behavior-y: none;
+}
+
+.dark body {
+	background-image:
+		radial-gradient(56rem 28rem at 14% -8%, rgba(31, 188, 195, 0.12), transparent 62%),
+		radial-gradient(46rem 24rem at 88% 6%, rgba(234, 76, 144, 0.08), transparent 58%);
+}
+
+/*
+ * Liquid Glass optical surfaces.
+ *
+ * Combines heavy backdrop blur + saturation boost, a translucent base,
+ * specular top-edge refraction, and a subtle perimeter rim so underlying
+ * content appears to refract smoothly beneath the floating bar.
+ */
+.liquid-glass-dock {
+	position: relative;
+	background: var(--glass-bg-fallback);
+	border: 1px solid var(--glass-border);
+	box-shadow:
+		inset 0 1.5px 1px var(--glass-specular),
+		inset 0 -1px 1px rgba(0, 0, 0, 0.06),
+		0 0 0 1px var(--glass-outer-ring),
+		var(--glass-shadow);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+	.liquid-glass-dock {
+		background: var(--glass-bg);
+		-webkit-backdrop-filter: blur(26px) saturate(190%);
+		backdrop-filter: blur(26px) saturate(190%);
+	}
+}
+
+.liquid-glass-dock::before {
+	content: '';
+	pointer-events: none;
+	position: absolute;
+	inset: 1px;
+	border-radius: inherit;
+	background: linear-gradient(
+		180deg,
+		rgba(255, 255, 255, 0.36) 0%,
+		rgba(255, 255, 255, 0.06) 38%,
+		transparent 65%
+	);
+	opacity: 0.75;
+}
+
+.dark .liquid-glass-dock::before {
+	background: linear-gradient(
+		180deg,
+		rgba(255, 245, 236, 0.12) 0%,
+		rgba(255, 245, 236, 0.02) 42%,
+		transparent 70%
+	);
+	opacity: 0.9;
+}
+
+.liquid-glass-pill-active {
+	background: var(--glass-pill-active-bg);
+	box-shadow:
+		inset 0 1px 0 var(--glass-specular),
+		0 0 0 1px var(--glass-pill-active-ring),
+		0 4px 12px -4px rgba(3, 152, 158, 0.25);
+}
+
+.liquid-glass-header {
+	background: var(--glass-header-bg);
+	border-bottom: 1px solid var(--glass-header-border);
+	box-shadow:
+		inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+		0 8px 28px -18px rgba(30, 23, 25, 0.28);
+	-webkit-backdrop-filter: blur(22px) saturate(175%);
+	backdrop-filter: blur(22px) saturate(175%);
+}
+
+.dark .liquid-glass-header {
+	box-shadow:
+		inset 0 -1px 0 rgba(255, 240, 228, 0.04),
+		0 10px 30px -14px rgba(0, 0, 0, 0.65);
+}
+
+/* Elevated card polish across light and dark modes. */
+.surface-card {
+	border-radius: var(--radius-card);
+	border: 1px solid var(--color-cream-300);
+	background-color: #ffffff;
+	box-shadow:
+		0 1px 2px rgba(30, 23, 25, 0.04),
+		0 6px 18px -10px rgba(30, 23, 25, 0.12);
+}
+
+.dark .surface-card {
+	background-color: var(--color-cream-100);
+	border-color: rgba(255, 238, 224, 0.09);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 242, 230, 0.05),
+		0 10px 26px -14px rgba(0, 0, 0, 0.7);
+}
+
+.surface-card-interactive {
+	transition:
+		transform var(--duration-fast) ease,
+		background-color var(--duration-fast) ease,
+		border-color var(--duration-fast) ease,
+		box-shadow var(--duration-fast) ease;
+}
+
+.surface-card-interactive:hover {
+	background-color: var(--color-cream-50);
+	border-color: var(--color-brand-200);
+	box-shadow:
+		0 2px 6px rgba(30, 23, 25, 0.06),
+		0 10px 22px -12px rgba(3, 152, 158, 0.18);
+}
+
+.dark .surface-card-interactive:hover {
+	background-color: var(--color-cream-200);
+	border-color: rgba(45, 212, 219, 0.28);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 242, 230, 0.08),
+		0 12px 28px -14px rgba(0, 0, 0, 0.85);
+}
+
+.surface-card-interactive:active {
+	transform: scale(0.992);
 }
 
 @media (prefers-reduced-motion: reduce) {

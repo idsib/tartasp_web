@@ -91,10 +91,9 @@ test('an ingredient can be created, moved and edited', async ({ page }) => {
 	await expect(page.getByText(/Quedan 10 kg/)).toBeVisible();
 	await waitForOutbox(page);
 
-	// --- Waste -------------------------------------------------------------
-	await page.getByRole('button', { name: 'Merma', exact: true }).click();
-	await page.getByLabel('Cantidad perdida').fill('1,5');
-	await page.getByLabel('Motivo de la merma').selectOption({ label: 'Caducado' });
+	// --- Exit --------------------------------------------------------------
+	await page.getByRole('button', { name: 'Salida', exact: true }).click();
+	await page.getByLabel('Cantidad que sale').fill('1,5');
 	await page.getByRole('button', { name: 'Registrar movimiento' }).click();
 	await expect(page.getByText(/Quedan 8,5 kg/)).toBeVisible();
 	await waitForOutbox(page);
@@ -125,7 +124,7 @@ test('an ingredient can be created, moved and edited', async ({ page }) => {
 
 	const history = page.getByRole('list', { name: 'Movimientos de stock' });
 	await expect(history.getByText('Entrada', { exact: true })).toBeVisible();
-	await expect(history.getByText('Merma', { exact: true }).first()).toBeVisible();
+	await expect(history.getByText('Salida', { exact: true }).first()).toBeVisible();
 	await expect(history.getByText('Recuento', { exact: true })).toBeVisible();
 
 	// --- Edit: raise the minimum so the badge appears ----------------------
@@ -148,6 +147,15 @@ test('an ingredient can be created, moved and edited', async ({ page }) => {
 		timeout: 25_000
 	});
 	await expect(page.getByText('Inactivo').first()).toBeVisible({ timeout: 25_000 });
+
+	// --- Delete it: hidden from the app, history kept ----------------------
+	await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
+	await expect(page.getByText(`¿Eliminar ${name}?`)).toBeVisible();
+	await page.getByRole('button', { name: 'Sí, eliminar' }).click();
+
+	await expect(page).toHaveURL(/\/inventory\?deleted=/, { timeout: 25_000 });
+	await expect(page.getByText(`${name} eliminado.`)).toBeVisible();
+	await expect(page.locator('a[href^="/inventory/"]').filter({ hasText: name })).toHaveCount(0);
 
 	expect(browserDialogs).toBe(0);
 });

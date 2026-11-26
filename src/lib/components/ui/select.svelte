@@ -41,9 +41,11 @@
 		{required}
 		{disabled}
 		bind:value
-		class="h-11 rounded-lg border border-cream-300 bg-white px-3 text-base text-chocolate-900
-		       outline-none focus:border-chocolate-600 focus:ring-2 focus:ring-chocolate-600/30
-		       disabled:bg-cream-100 disabled:text-chocolate-400 dark:bg-cream-200"
+		class="h-11 rounded-xl border border-cream-300 bg-white px-3 text-base text-chocolate-900
+		       transition-colors duration-[--duration-fast] outline-none
+		       focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20
+		       disabled:bg-cream-100 disabled:text-chocolate-400
+		       dark:border-chocolate-300/70 dark:bg-cream-200/80 dark:focus:border-brand-400 dark:disabled:bg-cream-100"
 	>
 		{@render children()}
 	</select>
