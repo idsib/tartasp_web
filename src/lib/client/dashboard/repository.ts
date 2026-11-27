@@ -9,6 +9,7 @@ import {
 	type DashboardOrder,
 	type OrderSummary
 } from '#lib/domain/dashboard/summary.js';
+import { paidTotalsByOrder } from '#lib/domain/orders/payments.js';
 import type { CustomerRow, OrderRow, PaymentRow } from '#lib/client/orders/repository.js';
 import type {
 	IngredientRow,
@@ -76,12 +77,12 @@ const ingredientsTable = db.ingredients as unknown as EntityTable<IngredientRow,
 const balancesTable = db.stock_balances as unknown as EntityTable<StockBalanceRow, 'id'>;
 const movementsTable = db.stock_movements as unknown as EntityTable<StockMovementRow, 'id'>;
 
-function toDomainOrder(order: OrderRow): DashboardOrder {
+function toDomainOrder(order: OrderRow, paidTotal: number): DashboardOrder {
 	return {
 		status: order.status,
 		deliveryDate: order.delivery_date,
 		total: order.total,
-		paidTotal: order.paid_total,
+		paidTotal,
 		deletedAt: order.deleted_at
 	};
 }
@@ -113,6 +114,8 @@ export function watchDashboard() {
 
 		const reference = today();
 		const customersById = new Map(customers.map((customer) => [customer.id, customer]));
+		const paidById = paidTotalsByOrder(payments, (payment) => payment.order_id);
+		const paidTotalOf = (order: OrderRow): number => paidById.get(order.id) ?? order.paid_total;
 		const liveOrders = orders.filter((order) => order.deleted_at === null);
 		const activeOrderIds = new Set(
 			liveOrders.filter((order) => order.status !== 'cancelled').map((order) => order.id)
@@ -131,7 +134,10 @@ export function watchDashboard() {
 			.map(toEntry);
 
 		const lateDeliveries = liveOrders
-			.filter((order) => isOpenOrder(toDomainOrder(order)) && order.delivery_date < reference)
+			.filter(
+				(order) =>
+					isOpenOrder(toDomainOrder(order, paidTotalOf(order))) && order.delivery_date < reference
+			)
 			.sort(compareByDelivery)
 			.slice(0, SECTION_LIMIT)
 			.map(toEntry);
@@ -182,7 +188,10 @@ export function watchDashboard() {
 			}));
 
 		return {
-			summary: summarizeOrders(orders.map(toDomainOrder), reference),
+			summary: summarizeOrders(
+				orders.map((order) => toDomainOrder(order, paidTotalOf(order))),
+				reference
+			),
 			collectedToday,
 			collectedTodayCount,
 			todayDeliveries,

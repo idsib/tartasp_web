@@ -46,7 +46,7 @@
 	const totalPending = $derived(
 		orders
 			.filter(({ order }) => order.status !== 'cancelled')
-			.reduce((sum, { order }) => sum + Math.max(0, order.total - order.paid_total), 0)
+			.reduce((sum, { order, paidTotal }) => sum + Math.max(0, order.total - paidTotal), 0)
 	);
 
 	$effect(() => {
@@ -179,7 +179,7 @@
 					</h2>
 
 					<ul class="flex flex-col gap-2">
-						{#each group.rows as { order, customer } (order.id)}
+						{#each group.rows as { order, customer, paidTotal } (order.id)}
 							<li>
 								<a
 									href={resolve('/(app)/orders/[id]', { id: order.id })}
@@ -208,7 +208,7 @@
 											{formatMoney(order.total)}
 										</p>
 										{#if order.status !== 'cancelled'}
-											{@const pending = order.total - order.paid_total}
+											{@const pending = order.total - paidTotal}
 											<p
 												class="text-xs tabular-nums {pending > 0
 													? 'text-status-warn'

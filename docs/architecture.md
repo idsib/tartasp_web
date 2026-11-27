@@ -115,9 +115,12 @@ Invariantes defendidos en la base de datos (no solo en la app):
 - **Escrituras**: la UI escribe en Dexie y encola en `sync_queue` con un UUID
   generado en el cliente. `flush()` reenvía al servidor en segundo plano.
   La UI confirma sin esperar la red.
-- **Conflictos**: last-write-wins por `updated_at`. Las cantidades que no
-  admiten fusión (stock, cobros) se calculan en el servidor mediante triggers,
-  de modo que dos clientes nunca "suman" a la vez.
+- **Conflictos**: last-write-wins por `updated_at`. Cada fila que llega en un
+  `pull()` se compara con la copia local y solo se escribe si es igual o más
+  reciente, así una respuesta lenta no deshace un cobro o un borrado que
+  acaba de confirmarse en el dispositivo. Las cantidades que no admiten fusión
+  (stock, cobros) se calculan en el servidor mediante triggers, de modo que
+  dos clientes nunca "suman" a la vez.
 - **Stock manual**: entrada, salida y recuento se encolan como inserts en
   `stock_movements` (tipos `adjustment` y `count`). El balance local se
   actualiza como predicción y el siguiente `pull()` lo sustituye por el que

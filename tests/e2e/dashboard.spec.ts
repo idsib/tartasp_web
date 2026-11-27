@@ -57,9 +57,10 @@ test("the dashboard summarizes today's deliveries and low stock", async ({ page 
 	await expect(page.getByRole('heading', { name: /^Hola, / })).toBeVisible({ timeout: 25_000 });
 	await expect(page.getByText('Pendiente de cobro')).toBeVisible();
 
-	// --- An order due today shows up in "Hoy" ------------------------------
-	// The delivery date defaults to today, which is exactly what the home
-	// screen is supposed to surface.
+	// --- An order due today is part of the pending money -------------------
+	// The delivery date defaults to today. The home screen no longer lists
+	// today's orders (the KPI is the glance), so the order shows up as money
+	// still to collect.
 	await page.goto('/orders/new');
 	await page.getByLabel('Nombre').fill(customerName);
 	await page.getByLabel('Producto').fill(productName);
@@ -69,11 +70,9 @@ test("the dashboard summarizes today's deliveries and low stock", async ({ page 
 	await expect(page).toHaveURL(/\/orders\?created=PED-/, { timeout: 25_000 });
 
 	await page.goto('/dashboard');
-	const todaySection = page.getByRole('region', { name: 'Entregas de hoy' });
-	const orderRow = todaySection.locator('a[href^="/orders/"]').filter({ hasText: customerName });
-	await expect(orderRow).toBeVisible({ timeout: 25_000 });
-	await expect(orderRow).toContainText('20,00 €');
-	await expect(orderRow).toContainText('Falta 20,00 €');
+	const pendingCard = page.getByRole('link', { name: /Pendiente de cobro/ });
+	await expect(pendingCard).toBeVisible({ timeout: 25_000 });
+	await expect(pendingCard).toContainText(/pedidos? por cobrar/);
 
 	// --- An ingredient with no stock and a minimum is flagged --------------
 	await page.goto('/inventory/new');

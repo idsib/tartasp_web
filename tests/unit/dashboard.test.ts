@@ -68,13 +68,36 @@ describe('dashboard summary', () => {
 
 		expect(summary).toEqual({
 			dueToday: 2,
+			deliveredToday: 1,
 			overdue: 1,
-			open: 4,
+			orderCount: 4,
+			pendingOrders: 3,
 			pendingAmount: 5200,
 			inKitchen: 3,
 			ready: 1,
 			nextDelivery: '2026-11-28'
 		});
+	});
+
+	it('counts a delivery as soon as it is marked delivered', () => {
+		const before = summarizeOrders([order({ total: 2000 })], REFERENCE);
+		expect(before.deliveredToday).toBe(0);
+		expect(before.dueToday).toBe(1);
+
+		const after = summarizeOrders([order({ status: 'delivered', total: 2000 })], REFERENCE);
+		expect(after.deliveredToday).toBe(1);
+		expect(after.dueToday).toBe(1);
+		expect(after.pendingOrders).toBe(1);
+	});
+
+	it('stops counting an order as owing money once it is paid', () => {
+		const before = summarizeOrders([order({ total: 2000, paidTotal: 500 })], REFERENCE);
+		expect(before.pendingAmount).toBe(1500);
+		expect(before.pendingOrders).toBe(1);
+
+		const after = summarizeOrders([order({ total: 2000, paidTotal: 2000 })], REFERENCE);
+		expect(after.pendingAmount).toBe(0);
+		expect(after.pendingOrders).toBe(0);
 	});
 
 	it('has no next delivery when everything is for today or in the past', () => {

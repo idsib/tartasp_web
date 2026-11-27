@@ -50,6 +50,16 @@ test('an order can be edited and deleted', async ({ page }) => {
 	// The line shows what was typed, without needing a catalog product.
 	await expect(page.getByText(productName)).toBeVisible();
 
+	// --- Collect -----------------------------------------------------------
+	// The amount comes prefilled with what is owed, so collecting a full
+	// payment is a single click and the card settles immediately (it reads
+	// the payment rows already on this device, not the server cache).
+	const payButton = page.getByRole('button', { name: 'Añadir cobro de 20,00 €' });
+	await expect(payButton).toBeVisible({ timeout: 25_000 });
+	await payButton.click();
+	await expect(page.getByText('Cobrado')).toBeVisible({ timeout: 25_000 });
+	await expect(page.getByRole('button', { name: /^Añadir cobro/ })).toHaveCount(0);
+
 	// Typing a product on an order must not add it to the catalog.
 	await page.goto('/orders/new');
 	await expect(page.getByLabel('Producto')).toBeVisible();

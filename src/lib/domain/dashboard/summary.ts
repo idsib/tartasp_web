@@ -47,10 +47,14 @@ export function pendingAmount(order: DashboardOrder): number {
 export type OrderSummary = {
 	/** Deliveries scheduled for today, whatever their status (done or not). */
 	dueToday: number;
+	/** Deliveries scheduled for today and already marked as delivered. */
+	deliveredToday: number;
 	/** Open deliveries whose day has already passed. */
 	overdue: number;
 	/** Live orders, i.e. neither deleted nor cancelled. */
-	open: number;
+	orderCount: number;
+	/** Live orders that still owe money (delivered ones included). */
+	pendingOrders: number;
 	/** Outstanding money across every live order, in minor units. */
 	pendingAmount: number;
 	/** Orders in the kitchen pipeline (confirmed, in production or ready). */
@@ -72,8 +76,10 @@ export function summarizeOrders(
 	reference: string
 ): OrderSummary {
 	let dueToday = 0;
+	let deliveredToday = 0;
 	let overdue = 0;
-	let open = 0;
+	let orderCount = 0;
+	let pendingOrders = 0;
 	let pending = 0;
 	let inKitchen = 0;
 	let ready = 0;
@@ -82,10 +88,16 @@ export function summarizeOrders(
 	for (const order of orders) {
 		if (order.deletedAt !== null || order.status === 'cancelled') continue;
 
-		open += 1;
-		pending += pendingAmount(order);
+		orderCount += 1;
 
-		if (order.deliveryDate === reference) dueToday += 1;
+		const owed = pendingAmount(order);
+		pending += owed;
+		if (owed > 0) pendingOrders += 1;
+
+		if (order.deliveryDate === reference) {
+			dueToday += 1;
+			if (order.status === 'delivered') deliveredToday += 1;
+		}
 
 		if (!isOpenOrder(order)) continue;
 
@@ -101,7 +113,17 @@ export function summarizeOrders(
 		}
 	}
 
-	return { dueToday, overdue, open, pendingAmount: pending, inKitchen, ready, nextDelivery };
+	return {
+		dueToday,
+		deliveredToday,
+		overdue,
+		orderCount,
+		pendingOrders,
+		pendingAmount: pending,
+		inKitchen,
+		ready,
+		nextDelivery
+	};
 }
 
 /**

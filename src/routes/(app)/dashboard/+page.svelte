@@ -106,38 +106,49 @@
 
 		const plural = (count: number, one: string, many: string) =>
 			count === 1 ? `1 ${one}` : `${count} ${many}`;
+		const pendingToday = current.dueToday - current.deliveredToday;
 
 		const items: Kpi[] = [
 			{
-				label: 'Entregas hoy',
-				value: String(current.dueToday),
+				label: 'Entregas',
+				value: String(current.deliveredToday),
 				hint:
 					current.overdue > 0
 						? `${plural(current.overdue, 'atrasado', 'atrasados')}`
-						: current.nextDelivery
-							? `Próxima ${relativeDayLabel(current.nextDelivery, reference)}`
-							: 'Sin próximos pedidos',
+						: pendingToday > 0
+							? `${pendingToday} por entregar hoy`
+							: current.nextDelivery
+								? `Próxima ${relativeDayLabel(current.nextDelivery, reference)}`
+								: 'Sin próximos pedidos',
 				route: 'orders',
 				icon: 'delivery',
 				iconTone:
 					current.overdue > 0
 						? 'bg-status-danger/14 text-status-danger'
-						: 'bg-brand-500/12 text-brand-600 dark:bg-brand-400/15 dark:text-brand-300',
+						: current.deliveredToday > 0 && pendingToday === 0
+							? 'bg-status-ok/14 text-status-ok'
+							: 'bg-brand-500/12 text-brand-600 dark:bg-brand-400/15 dark:text-brand-300',
 				valueTone: 'text-chocolate-900',
 				hintTone: current.overdue > 0 ? 'text-status-danger' : 'text-chocolate-500'
 			},
 			{
 				label: 'Pendiente de cobro',
 				value: formatMoney(current.pendingAmount),
-				hint: `${plural(current.open, 'pedido abierto', 'pedidos abiertos')}`,
+				hint:
+					current.pendingOrders === 0
+						? 'Todo cobrado'
+						: plural(current.pendingOrders, 'pedido por cobrar', 'pedidos por cobrar'),
 				route: 'orders',
 				icon: 'wallet',
-				iconTone: 'bg-status-warn/14 text-status-warn',
+				iconTone:
+					current.pendingAmount === 0
+						? 'bg-status-ok/14 text-status-ok'
+						: 'bg-status-warn/14 text-status-warn',
 				valueTone: 'text-chocolate-900',
 				hintTone: 'text-chocolate-500'
 			},
 			{
-				label: 'Cobros hoy',
+				label: 'Cobros',
 				value: formatMoney(snapshot?.collectedToday ?? 0),
 				hint:
 					(snapshot?.collectedTodayCount ?? 0) > 0
@@ -178,8 +189,7 @@
 
 	const isEmpty = $derived(
 		loaded &&
-			(snapshot?.summary.open ?? 0) === 0 &&
-			(snapshot?.todayDeliveries.length ?? 0) === 0 &&
+			(snapshot?.summary.orderCount ?? 0) === 0 &&
 			(snapshot?.recentMovements.length ?? 0) === 0 &&
 			(snapshot?.lowStockCount ?? 0) === 0 &&
 			(snapshot?.ingredientCount ?? 0) === 0

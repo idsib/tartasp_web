@@ -3,6 +3,7 @@ import { db } from '#lib/client/db/db.js';
 import { enqueue } from '#lib/client/sync/engine.js';
 import { uuid } from '#lib/core/ids.js';
 import { today } from '#lib/core/dates.js';
+import { paidTotalsByOrder } from '#lib/domain/orders/payments.js';
 import type { OrderChannel, OrderStatus, PaymentMethod } from '#lib/domain/orders/order.js';
 
 /**
@@ -99,6 +100,14 @@ export type ProductRow = {
 export type OrderOverview = {
 	order: OrderRow;
 	customer: CustomerRow | null;
+	/**
+	 * Money recorded against the order, derived from its payment rows.
+	 *
+	 * `orders.paid_total` is a server-computed cache: a payment queued on this
+	 * device only reaches that column after the sync round-trip. Summing the
+	 * rows already cached keeps the list and the dashboard in agreement.
+	 */
+	paidTotal: number;
 };
 
 export type CustomerOverview = {
@@ -145,16 +154,22 @@ function compareOrders(a: OrderRow, b: OrderRow, reference: string): number {
 /** Live list of orders joined with their customer, ordered for the shop floor. */
 export function watchOrdersOverview() {
 	return liveQuery(async () => {
-		const [orders, customers] = await Promise.all([
+		const [orders, customers, payments] = await Promise.all([
 			ordersTable.toArray(),
-			customersTable.toArray()
+			customersTable.toArray(),
+			paymentsTable.toArray()
 		]);
 		const byId = new Map(customers.map((customer) => [customer.id, customer]));
+		const paidById = paidTotalsByOrder(payments, (payment) => payment.order_id);
 		const reference = today();
 
 		return orders
 			.filter((order) => !order.deleted_at)
-			.map<OrderOverview>((order) => ({ order, customer: byId.get(order.customer_id) ?? null }))
+			.map<OrderOverview>((order) => ({
+				order,
+				customer: byId.get(order.customer_id) ?? null,
+				paidTotal: paidById.get(order.id) ?? order.paid_total
+			}))
 			.sort((a, b) => compareOrders(a.order, b.order, reference));
 	});
 }

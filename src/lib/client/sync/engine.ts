@@ -208,7 +208,13 @@ export async function pull(): Promise<SyncOutcome> {
 
 		if (data && data.length > 0) {
 			const store = (
-				db as unknown as Record<string, { bulkPut: (rows: unknown[]) => Promise<void> }>
+				db as unknown as Record<
+					string,
+					{
+						bulkGet: (keys: unknown[]) => Promise<(Record<string, unknown> | undefined)[]>;
+						bulkPut: (rows: unknown[]) => Promise<void>;
+					}
+				>
 			)[table];
 			if (!store) {
 				throw new Error(`no local table named ${table} (sync engine / Dexie schema mismatch)`);
@@ -223,9 +229,22 @@ export async function pull(): Promise<SyncOutcome> {
 							id: balanceId(String(row.ingredient_id), String(row.warehouse_id))
 						}))
 					: data;
-			// Upsert by primary key; Dexie's bulkPut replaces matching ids.
-			await store.bulkPut(rows);
-			outcome.pulled += rows.length;
+
+			// Last-write-wins, actually applied per row. A pull that started
+			// before a local write can return the previous server version; writing
+			// it blindly would undo an optimistic change (a payment or a stock
+			// soft-delete) until the next pull. Older rows are simply ignored.
+			const current = await store.bulkGet(rows.map((row) => row.id));
+			const fresh = rows.filter((row, index) => {
+				const local = current[index];
+				if (!local) return true;
+				const localUpdated = typeof local.updated_at === 'string' ? local.updated_at : '';
+				const remoteUpdated = typeof row.updated_at === 'string' ? row.updated_at : '';
+				return remoteUpdated >= localUpdated;
+			});
+
+			await store.bulkPut(fresh);
+			outcome.pulled += fresh.length;
 
 			const newest = data.reduce((max, row) => {
 				const value = row.updated_at;
