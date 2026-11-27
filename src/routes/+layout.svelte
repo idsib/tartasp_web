@@ -15,11 +15,16 @@
 		sync.start();
 	});
 
-	// Ask for a service worker update on every navigation so a redeploy reaches
-	// the shop floor faster than the periodic poll would. Best effort: racing
-	// the initial install can throw, which is harmless and must stay silent.
+	// Ask for a service worker update on navigation so a redeploy reaches the
+	// shop floor faster than the periodic poll would. Throttled: updating on
+	// every tap would add a network request to each screen change. Best effort:
+	// racing the initial install can throw, which is harmless and stays silent.
+	let lastServiceWorkerCheck = 0;
 	afterNavigate(async () => {
 		if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+		const now = Date.now();
+		if (now - lastServiceWorkerCheck < 5 * 60_000) return;
+		lastServiceWorkerCheck = now;
 		try {
 			const registration = await navigator.serviceWorker.getRegistration();
 			await registration?.update();

@@ -19,8 +19,7 @@ declare global {
 			 * throws during SSR.
 			 */
 			safeGetSession: () => Promise<{
-				session: import('@supabase/supabase-js').Session;
-				user: import('@supabase/supabase-js').User;
+				user: { id: string; email: string | null };
 				profile:
 					| (import('#lib/server/supabase/database.types.js').Tables<'profiles'> & {
 							role: import('#lib/server/supabase/database.types.js').Tables<'roles'> | null;

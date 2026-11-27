@@ -14,6 +14,13 @@ test('the top bar can close the session', async ({ page }) => {
 	await page.getByRole('button', { name: 'Iniciar sesión' }).click();
 	await expect(page).toHaveURL(/\/dashboard/, { timeout: 25_000 });
 
+	// A returning user with valid cookies skips the form: both the landing
+	// and the login page redirect server-side, before anything is rendered.
+	await page.goto('/login');
+	await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+	await page.goto('/');
+	await expect(page).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+
 	await page.getByRole('button', { name: 'Cerrar sesión' }).click();
 
 	await expect(page).toHaveURL(/\/login/, { timeout: 25_000 });

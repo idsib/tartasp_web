@@ -9,7 +9,7 @@
 	import { theme } from '#lib/stores/theme.svelte.js';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
+	let { form }: PageProps = $props();
 
 	// Prefill the email after a failed attempt so the user only retypes the
 	// password. Intentionally non-reactive: it must not overwrite what the user
@@ -19,11 +19,6 @@
 	let password = $state('');
 	let submitting = $state(false);
 	let error = $state<string | null>(null);
-
-	// Session already exists -> straight to the app.
-	$effect(() => {
-		if (data.alreadySignedIn) void goto(resolve('dashboard'), { replace: true });
-	});
 
 	const fieldError = $derived(form?.error ?? error);
 	const themeLabel = $derived(
@@ -46,11 +41,12 @@
 				headers: { 'x-sveltekit-action': 'true' }
 			});
 			const result = await response.json();
-			if (result?.type === 'success') {
+			// The action redirects to the dashboard; both result shapes end there.
+			if (result?.type === 'redirect' || result?.type === 'success') {
 				await goto(resolve('dashboard'), { replace: true });
-			} else {
-				error = result?.data?.error ?? 'No se pudo iniciar sesión';
+				return;
 			}
+			error = result?.data?.error ?? 'No se pudo iniciar sesión';
 		} catch (cause) {
 			error = cause instanceof Error ? cause.message : 'Error de red';
 		} finally {

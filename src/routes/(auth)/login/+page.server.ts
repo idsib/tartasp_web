@@ -1,4 +1,5 @@
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
+import { hasVerifiedSession } from '#lib/server/supabase/auth.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -26,15 +27,24 @@ export const actions: Actions = {
 			return fail(401, { email, error: 'Credenciales incorrectas' });
 		}
 
-		return { success: true };
+		// Server-side redirect: the browser goes straight to the app with the
+		// new cookies, with or without JavaScript.
+		redirect(303, '/dashboard');
 	}
 };
 
-/** Already signed in? Go straight to the dashboard. */
+/**
+ * Already signed in? Go straight to the dashboard.
+ *
+ * This runs before the login page is rendered, so a returning user never sees
+ * the form flash and never pays for a second client-side navigation. The check
+ * only verifies the JWT: the profile is loaded by the app layout it is heading
+ * to, not here.
+ */
 export const load: PageServerLoad = async ({ locals }) => {
-	const session = await locals.safeGetSession();
-	if (session) {
-		return { alreadySignedIn: true };
+	if (await hasVerifiedSession(locals.supabase)) {
+		redirect(307, '/dashboard');
 	}
-	return { alreadySignedIn: false };
+
+	return {};
 };

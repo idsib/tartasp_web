@@ -20,6 +20,8 @@ class SyncState {
 
 	#started = false;
 	#watching = false;
+	/** Share one sync between every caller that asks while it is running. */
+	#inflight: Promise<void> | null = null;
 
 	start(): void {
 		if (this.#started || typeof window === 'undefined') return;
@@ -28,6 +30,7 @@ class SyncState {
 		window.addEventListener('online', () => {
 			this.online = true;
 			this.status = 'idle';
+			void this.sync();
 		});
 
 		window.addEventListener('offline', () => {
@@ -62,8 +65,21 @@ class SyncState {
 		});
 	}
 
-	async sync(): Promise<void> {
-		if (!this.online) return;
+	sync(): Promise<void> {
+		if (!this.online) return Promise.resolve();
+		// One network round-trip at a time: a second caller joins the one
+		// already running instead of duplicating every table pull. A later
+		// navigation always starts a fresh sync, so data written by a server
+		// action is never left waiting on a timer.
+		if (this.#inflight) return this.#inflight;
+
+		this.#inflight = this.#run().finally(() => {
+			this.#inflight = null;
+		});
+		return this.#inflight;
+	}
+
+	async #run(): Promise<void> {
 		this.status = 'syncing';
 		try {
 			const { syncNow } = await import('#lib/client/sync/engine.js');

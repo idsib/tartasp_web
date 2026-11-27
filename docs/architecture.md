@@ -105,6 +105,33 @@ Invariantes defendidos en la base de datos (no solo en la app):
 - `SUPABASE_SERVICE_ROLE_KEY` es opcional y solo la usa el cliente admin del
   servidor (mantenimiento). Si falta, la app normal sigue funcionando.
 
+## Sesión y rendimiento
+
+`safeGetSession()` es la única puerta a la sesión en el servidor y está
+memoizada **por petición**: el layout, la página y la acción comparten la misma
+promesa, así que un render no verifica el JWT ni consulta el perfil más de una
+vez.
+
+- La verificación usa `auth.getClaims()`: con claves asimétricas (el caso de
+  los proyectos nuevos) el JWT se valida en el propio servidor, sin viaje a
+  Auth; los tokens HS256 antiguos caen al servidor de Auth como antes. El
+  `id` y el email del usuario salen de esos claims verificados, nunca del
+  objeto de sesión sin validar.
+- Las redirecciones de "ya hay sesión" usan `hasVerifiedSession()`, que solo
+  comprueba el JWT y no gasta la consulta del perfil. El perfil lo carga el
+  layout de la app en la petición a la que se redirige.
+- Por eso `/` y `/login` responden con un 307 directo a `/dashboard` cuando
+  las cookies son válidas, y el formulario de acceso solo aparece cuando de
+  verdad hace falta. Tras iniciar sesión, la acción responde con un 303 al
+  panel (también sin JavaScript).
+- `start_url` del manifiesto es `/dashboard`: abrir la PWA instalada no pasa
+  por la portada.
+
+En el cliente, `pull()` descarga las tablas en paralelo (cada una con su
+cursor) y las llamadas a `sync()` se comparten mientras hay una en vuelo. La
+comprobación de actualización del service worker está limitada a una cada
+cinco minutos para no añadir una petición a cada navegación.
+
 ## Offline y sincronización
 
 `src/lib/client/sync/engine.ts`, patrón **outbox**:

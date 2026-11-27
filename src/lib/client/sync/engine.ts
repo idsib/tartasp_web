@@ -176,9 +176,10 @@ async function flushOnce(): Promise<SyncOutcome> {
 /**
  * Pull changes since the last cursor.
  *
- * `updated_at` is indexed server-side for exactly this purpose; the cursor is
- * advanced only after the local write commits, so an interrupted pull simply
- * resumes where it stopped.
+ * Tables are fetched in parallel: each one has its own cursor, so a slow table
+ * cannot hold the others back. `updated_at` is indexed server-side for exactly
+ * this purpose; the cursor is advanced only after the local write commits, so
+ * an interrupted pull simply resumes where it stopped.
  */
 export async function pull(): Promise<SyncOutcome> {
 	const outcome: SyncOutcome = { pulled: 0, pushed: 0, failed: 0, online: false };
@@ -188,76 +189,94 @@ export async function pull(): Promise<SyncOutcome> {
 
 	const cursor = await getSyncCursor();
 
-	for (const table of SYNCED_TABLES) {
-		// Each table keeps its own cursor: one slow table must not rewind (or
-		// skip) the others, and the value always comes from the server's
-		// `updated_at`, never from the device clock.
-		const since = cursor.lastPulledAt[table];
-		let builder = client.from(table).select('*');
-		if (since) builder = builder.gt('updated_at', since);
-		// Ascending order means a truncated batch advances the cursor to the
-		// last row actually received, so the next pull continues where this
-		// one stopped instead of skipping the tail.
-		builder = builder.order('updated_at', { ascending: true }).limit(1000);
+	const results = await Promise.all(
+		SYNCED_TABLES.map(async (table) => ({
+			table,
+			result: await pullTable(client, table, cursor.lastPulledAt[table])
+		}))
+	);
 
-		const { data, error } = (await builder) as unknown as {
-			data: Record<string, unknown>[] | null;
-			error: { message: string } | null;
-		};
-		if (error) continue;
-
-		if (data && data.length > 0) {
-			const store = (
-				db as unknown as Record<
-					string,
-					{
-						bulkGet: (keys: unknown[]) => Promise<(Record<string, unknown> | undefined)[]>;
-						bulkPut: (rows: unknown[]) => Promise<void>;
-					}
-				>
-			)[table];
-			if (!store) {
-				throw new Error(`no local table named ${table} (sync engine / Dexie schema mismatch)`);
-			}
-			// `stock_balances` has a composite primary key in PostgreSQL, which
-			// IndexedDB cannot express. The server row has no `id`, so it is
-			// materialised here with the same helper the UI uses.
-			const rows =
-				table === 'stock_balances'
-					? data.map((row) => ({
-							...row,
-							id: balanceId(String(row.ingredient_id), String(row.warehouse_id))
-						}))
-					: data;
-
-			// Last-write-wins, actually applied per row. A pull that started
-			// before a local write can return the previous server version; writing
-			// it blindly would undo an optimistic change (a payment or a stock
-			// soft-delete) until the next pull. Older rows are simply ignored.
-			const current = await store.bulkGet(rows.map((row) => row.id));
-			const fresh = rows.filter((row, index) => {
-				const local = current[index];
-				if (!local) return true;
-				const localUpdated = typeof local.updated_at === 'string' ? local.updated_at : '';
-				const remoteUpdated = typeof row.updated_at === 'string' ? row.updated_at : '';
-				return remoteUpdated >= localUpdated;
-			});
-
-			await store.bulkPut(fresh);
-			outcome.pulled += fresh.length;
-
-			const newest = data.reduce((max, row) => {
-				const value = row.updated_at;
-				return typeof value === 'string' && value > max ? value : max;
-			}, since ?? '');
-			if (newest) cursor.lastPulledAt[table] = newest;
-		}
+	for (const { table, result } of results) {
+		if (!result.ok) continue;
 		outcome.online = true;
+		outcome.pulled += result.rows;
+		if (result.newest) cursor.lastPulledAt[table] = result.newest;
 	}
 
 	cursor.updatedAt = new Date().toISOString();
 	await db.sync_cursor.put(cursor);
 	return outcome;
+}
+
+type PullResult = { ok: boolean; rows: number; newest: string | null };
+
+/** Fetch and store one table. Never throws for a server error: the caller decides. */
+async function pullTable(
+	client: SupabaseClient<Database>,
+	table: SyncedTableName,
+	since: string | undefined
+): Promise<PullResult> {
+	// Each table keeps its own cursor: one slow table must not rewind (or
+	// skip) the others, and the value always comes from the server's
+	// `updated_at`, never from the device clock.
+	let builder = client.from(table).select('*');
+	if (since) builder = builder.gt('updated_at', since);
+	// Ascending order means a truncated batch advances the cursor to the
+	// last row actually received, so the next pull continues where this
+	// one stopped instead of skipping the tail.
+	builder = builder.order('updated_at', { ascending: true }).limit(1000);
+
+	const { data, error } = (await builder) as unknown as {
+		data: Record<string, unknown>[] | null;
+		error: { message: string } | null;
+	};
+	if (error) return { ok: false, rows: 0, newest: null };
+	if (!data || data.length === 0) return { ok: true, rows: 0, newest: null };
+
+	const store = (
+		db as unknown as Record<
+			string,
+			{
+				bulkGet: (keys: unknown[]) => Promise<(Record<string, unknown> | undefined)[]>;
+				bulkPut: (rows: unknown[]) => Promise<void>;
+			}
+		>
+	)[table];
+	if (!store) {
+		throw new Error(`no local table named ${table} (sync engine / Dexie schema mismatch)`);
+	}
+	// `stock_balances` has a composite primary key in PostgreSQL, which
+	// IndexedDB cannot express. The server row has no `id`, so it is
+	// materialised here with the same helper the UI uses.
+	const rows =
+		table === 'stock_balances'
+			? data.map((row) => ({
+					...row,
+					id: balanceId(String(row.ingredient_id), String(row.warehouse_id))
+				}))
+			: data;
+
+	// Last-write-wins, actually applied per row. A pull that started
+	// before a local write can return the previous server version; writing
+	// it blindly would undo an optimistic change (a payment or a stock
+	// soft-delete) until the next pull. Older rows are simply ignored.
+	const current = await store.bulkGet(rows.map((row) => row.id));
+	const fresh = rows.filter((row, index) => {
+		const local = current[index];
+		if (!local) return true;
+		const localUpdated = typeof local.updated_at === 'string' ? local.updated_at : '';
+		const remoteUpdated = typeof row.updated_at === 'string' ? row.updated_at : '';
+		return remoteUpdated >= localUpdated;
+	});
+
+	await store.bulkPut(fresh);
+
+	const newest = data.reduce((max, row) => {
+		const value = row.updated_at;
+		return typeof value === 'string' && value > max ? value : max;
+	}, since ?? '');
+
+	return { ok: true, rows: fresh.length, newest: newest || null };
 }
 
 /** Full sync: push the outbox first, then pull. Order matters. */
