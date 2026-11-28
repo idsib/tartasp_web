@@ -1,5 +1,9 @@
 node_modules
 
+# Bun is the package manager (bun.lock); a stray npm lockfile would only
+# drift out of sync and break `npm ci`-style installs.
+package-lock.json
+
 # Output
 .output
 .vercel

@@ -19,25 +19,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The project is bun-first: bun.lock is the single source of truth for
+      # dependencies (there is no package-lock.json anymore).
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      # Node is only the runtime for the CLIs installed in node_modules
+      # (prettier, eslint, svelte-check, vite, vitest and playwright all
+      # declare `#!/usr/bin/env node`); the install itself never uses npm.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Lint (prettier + eslint)
-        run: npm run lint
+        run: bun run lint
 
       - name: Type check
-        run: npm run check
+        run: bun run check
 
       - name: Unit tests
-        run: npm run test
+        run: bun run test
 
       - name: Build
-        run: npm run build
+        run: bun run build
         env:
           # Placeholder values so `defineEnvVars` validation passes on CI.
           # Real credentials are NEVER committed; this build has no Supabase
@@ -46,10 +54,10 @@ jobs:
           PUBLIC_SUPABASE_ANON_KEY: placeholder-key-for-ci-validation-only
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium
 
       - name: E2E smoke tests
-        run: npx playwright test
+        run: bun run test:e2e
         env:
           PUBLIC_SUPABASE_URL: https://placeholder.invalid
           PUBLIC_SUPABASE_ANON_KEY: placeholder-key-for-ci-validation-only
