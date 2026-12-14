@@ -171,6 +171,10 @@ html {
 	scroll-behavior: smooth;
 }
 
+input[type='date']::-webkit-date-and-time-value {
+	text-align: center;
+}
+
 body {
 	min-width: 320px;
 	background-color: var(--color-cream-50);

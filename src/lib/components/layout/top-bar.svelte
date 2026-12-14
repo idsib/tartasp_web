@@ -71,20 +71,14 @@
 					<img src={logo} alt="" class="size-full object-contain" />
 				</a>
 			{/if}
-			<div class="min-w-0">
-				<!-- Up to two lines: long codes ("Editar PED-26-00001") must stay
-				     readable on 320px phones instead of ending in "…". -->
+			<div class="min-w-0 flex-1">
 				<h1
-					class="line-clamp-2 text-base leading-snug font-bold tracking-tight break-words text-chocolate-900 sm:text-[17px]"
+					class="font-sans text-base leading-snug font-semibold tracking-tight break-words text-chocolate-900 sm:text-[17px]"
 				>
-					<!-- Each word stays whole, so a code like PED-26-00001 never splits at
-					     its hyphens; the line breaks at the space instead. -->
-					{#each title.split(' ') as word, index (index)}{index > 0 ? ' ' : ''}<span
-							class="whitespace-nowrap">{word}</span
-						>{/each}
+					{title}
 				</h1>
 				{#if subtitle}
-					<p class="truncate text-xs leading-tight text-chocolate-500">{subtitle}</p>
+					<p class="text-xs leading-tight break-words text-chocolate-500">{subtitle}</p>
 				{/if}
 			</div>
 		</div>

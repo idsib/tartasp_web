@@ -130,21 +130,6 @@
 	const availableSuppliers = $derived(extractSuppliers(expenses));
 
 	const yearMonths = $derived(summarizeYearFinances(orders, payments, expenses, selectedYear));
-	const monthSummary = $derived(
-		yearMonths[selectedMonth - 1] ?? {
-			year: selectedYear,
-			month: selectedMonth,
-			yearMonth: `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`,
-			orderCount: 0,
-			expenseCount: 0,
-			totalSold: 0,
-			totalCollected: 0,
-			totalPending: 0,
-			totalSpent: 0,
-			profit: 0
-		}
-	);
-
 	const filteredExpenses = $derived(
 		filterExpenses(expenses, {
 			year: filterYear === 'all' ? 'all' : Number.parseInt(filterYear, 10),
@@ -278,159 +263,6 @@
 			Sin acceso a gastos y beneficios
 		</EmptyState>
 	{:else}
-		<!-- Selector de mes y año -------------------------------------------- -->
-		<section class="mb-5" aria-label="Selector de mes y año">
-			<Card class="p-2.5 sm:p-3.5">
-				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-					<!-- Arrows keep their size; the two selects share what is left, so
-					     the row always fits, down to 320px phones. -->
-					<div class="flex w-full min-w-0 items-center gap-1 sm:w-auto sm:gap-1.5">
-						<button
-							type="button"
-							onclick={() => stepMonth(-1)}
-							aria-label="Mes anterior"
-							class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
-						>
-							<Icon name="chevron-left" class="size-4" />
-						</button>
-
-						<select
-							aria-label="Mes seleccionado"
-							value={String(selectedMonth)}
-							onchange={(event) => {
-								const month = Number.parseInt(event.currentTarget.value, 10);
-								selectPeriod(selectedYear, month);
-							}}
-							class="h-10 min-w-0 flex-1 appearance-none rounded-xl border border-cream-300 bg-white px-2 text-center text-sm font-semibold text-chocolate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
-						>
-							{#each MONTH_NAMES as name, index (name)}
-								<option value={String(index + 1)}>{name}</option>
-							{/each}
-						</select>
-
-						<select
-							aria-label="Año seleccionado"
-							value={String(selectedYear)}
-							onchange={(event) => {
-								const year = Number.parseInt(event.currentTarget.value, 10);
-								selectPeriod(year, selectedMonth);
-							}}
-							class="h-10 w-[4.5rem] shrink-0 appearance-none rounded-xl border border-cream-300 bg-white px-2 text-center text-sm font-semibold text-chocolate-900 tabular-nums outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
-						>
-							{#each availableYears as year (year)}
-								<option value={String(year)}>{year}</option>
-							{/each}
-						</select>
-
-						<button
-							type="button"
-							onclick={() => stepMonth(1)}
-							aria-label="Mes siguiente"
-							class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
-						>
-							<Icon name="chevron-right" class="size-4" />
-						</button>
-					</div>
-
-					{#if selectedYear !== currentYear || selectedMonth !== currentMonth}
-						<button
-							type="button"
-							onclick={() => selectPeriod(currentYear, currentMonth)}
-							class="inline-flex h-10 items-center justify-center rounded-xl border border-cream-300/80 bg-cream-50 px-3 text-sm font-semibold text-brand-700 transition-colors hover:border-brand-400 sm:text-xs dark:border-white/10 dark:bg-cream-200 dark:text-brand-300"
-						>
-							Mes actual
-						</button>
-					{/if}
-				</div>
-			</Card>
-		</section>
-
-		<!-- Indicadores económicos --------------------------------------------- -->
-		<section class="mb-5" aria-label="Indicadores económicos">
-			{#if !loaded}
-				<p class="py-6 text-center text-sm text-chocolate-500">Cargando resumen financiero…</p>
-			{:else}
-				<div class="grid grid-cols-2 gap-3">
-					<div class="surface-card p-4">
-						<p class="text-xs font-medium text-chocolate-500">Total vendido</p>
-						<p class="mt-1.5 text-2xl font-bold tracking-tight text-chocolate-900 tabular-nums">
-							{formatMoney(monthSummary.totalSold)}
-						</p>
-						<p class="mt-0.5 text-xs text-chocolate-500">
-							{monthSummary.orderCount === 1
-								? '1 pedido activo'
-								: `${monthSummary.orderCount} pedidos activos`}
-						</p>
-					</div>
-
-					<div class="surface-card p-4">
-						<p class="text-xs font-medium text-chocolate-500">Total cobrado</p>
-						<p class="mt-1.5 text-2xl font-bold tracking-tight text-status-ok tabular-nums">
-							{formatMoney(monthSummary.totalCollected)}
-						</p>
-						<p class="mt-0.5 text-xs text-chocolate-500">Cobros registrados</p>
-					</div>
-
-					<div class="surface-card p-4">
-						<p class="text-xs font-medium text-chocolate-500">Total pendiente de cobro</p>
-						<p
-							class="mt-1.5 text-2xl font-bold tracking-tight tabular-nums {monthSummary.totalPending >
-							0
-								? 'text-status-warn'
-								: 'text-chocolate-900'}"
-						>
-							{formatMoney(monthSummary.totalPending)}
-						</p>
-						<p class="mt-0.5 text-xs text-chocolate-500">
-							{monthSummary.totalPending > 0 ? 'Incluido en ingresos' : 'Todo cobrado'}
-						</p>
-					</div>
-
-					<div class="surface-card p-4">
-						<p class="text-xs font-medium text-chocolate-500">Total gastado</p>
-						<p class="mt-1.5 text-2xl font-bold tracking-tight text-status-danger tabular-nums">
-							{formatMoney(monthSummary.totalSpent)}
-						</p>
-						<p class="mt-0.5 text-xs text-chocolate-500">
-							{monthSummary.expenseCount === 1
-								? '1 compra registrada'
-								: `${monthSummary.expenseCount} compras registradas`}
-						</p>
-					</div>
-
-					<div class="surface-card col-span-2 flex items-center justify-between gap-3 p-4">
-						<div>
-							<p class="text-xs font-medium text-chocolate-500">Beneficio mensual</p>
-							<p class="mt-1 text-xs text-chocolate-500">
-								{formatMoney(monthSummary.totalCollected)} cobrado − {formatMoney(
-									monthSummary.totalSpent
-								)} gastado
-							</p>
-						</div>
-						<p
-							class="text-2xl font-bold tracking-tight tabular-nums {monthSummary.profit >= 0
-								? 'text-status-ok'
-								: 'text-status-danger'}"
-						>
-							{formatMoney(monthSummary.profit)}
-						</p>
-					</div>
-				</div>
-			{/if}
-		</section>
-
-		<!-- Gráfico de ingresos, gastos y beneficios --------------------------- -->
-		<section class="mb-5" aria-label="Gráfico financiero">
-			<Card class="p-4">
-				<FinanceChart
-					months={yearMonths}
-					{selectedMonth}
-					year={selectedYear}
-					onSelectMonth={(month) => selectPeriod(selectedYear, month)}
-				/>
-			</Card>
-		</section>
-
 		<!-- Registro / edición de gastos --------------------------------------- -->
 		{#if canWrite}
 			<section bind:this={formSection} class="mb-5" aria-label="Registrar gasto">
@@ -515,6 +347,85 @@
 				</Card>
 			</section>
 		{/if}
+
+		<!-- Selector de mes y año -------------------------------------------- -->
+		<section class="mb-5" aria-label="Selector de mes y año">
+			<Card class="p-2.5 sm:p-3.5">
+				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+					<!-- Arrows keep their size; the two selects share what is left, so
+					     the row always fits, down to 320px phones. -->
+					<div class="flex w-full min-w-0 items-center gap-1 sm:w-auto sm:gap-1.5">
+						<button
+							type="button"
+							onclick={() => stepMonth(-1)}
+							aria-label="Mes anterior"
+							class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
+						>
+							<Icon name="chevron-left" class="size-4" />
+						</button>
+
+						<select
+							aria-label="Mes seleccionado"
+							value={String(selectedMonth)}
+							onchange={(event) => {
+								const month = Number.parseInt(event.currentTarget.value, 10);
+								selectPeriod(selectedYear, month);
+							}}
+							class="h-10 min-w-0 flex-1 appearance-none rounded-xl border border-cream-300 bg-white px-2 text-center text-sm font-semibold text-chocolate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
+						>
+							{#each MONTH_NAMES as name, index (name)}
+								<option value={String(index + 1)}>{name}</option>
+							{/each}
+						</select>
+
+						<select
+							aria-label="Año seleccionado"
+							value={String(selectedYear)}
+							onchange={(event) => {
+								const year = Number.parseInt(event.currentTarget.value, 10);
+								selectPeriod(year, selectedMonth);
+							}}
+							class="h-10 w-[4.5rem] shrink-0 appearance-none rounded-xl border border-cream-300 bg-white px-2 text-center text-sm font-semibold text-chocolate-900 tabular-nums outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
+						>
+							{#each availableYears as year (year)}
+								<option value={String(year)}>{year}</option>
+							{/each}
+						</select>
+
+						<button
+							type="button"
+							onclick={() => stepMonth(1)}
+							aria-label="Mes siguiente"
+							class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
+						>
+							<Icon name="chevron-right" class="size-4" />
+						</button>
+					</div>
+
+					{#if selectedYear !== currentYear || selectedMonth !== currentMonth}
+						<button
+							type="button"
+							onclick={() => selectPeriod(currentYear, currentMonth)}
+							class="inline-flex h-10 items-center justify-center rounded-xl border border-cream-300/80 bg-cream-50 px-3 text-sm font-semibold text-brand-700 transition-colors hover:border-brand-400 sm:text-xs dark:border-white/10 dark:bg-cream-200 dark:text-brand-300"
+						>
+							Mes actual
+						</button>
+					{/if}
+				</div>
+			</Card>
+		</section>
+
+		<!-- Gráfico de ingresos, gastos y beneficios --------------------------- -->
+		<section class="mb-5" aria-label="Gráfico financiero">
+			<Card class="p-4">
+				<FinanceChart
+					months={yearMonths}
+					{selectedMonth}
+					year={selectedYear}
+					onSelectMonth={(month) => selectPeriod(selectedYear, month)}
+				/>
+			</Card>
+		</section>
 
 		<!-- Histórico de gastos ------------------------------------------------ -->
 		<section aria-label="Histórico de gastos">
