@@ -24,6 +24,34 @@
 
 	const reference = today();
 	const canWriteOrders = $derived(data.user.permissions.includes('orders.write'));
+	const can = (permission: string) => data.user.permissions.includes(permission);
+
+	type QuickAction = {
+		href: string;
+		label: string;
+		icon: IconName;
+		primary?: boolean;
+	};
+
+	/**
+	 * Shortcuts to the places a shift opens most. Facturas has no tab of its
+	 * own, so this is its front door.
+	 */
+	const quickActions = $derived.by(() => {
+		const actions: (QuickAction | null)[] = [
+			canWriteOrders
+				? { href: resolve('orders/new'), label: 'Nuevo pedido', icon: 'plus', primary: true }
+				: null,
+			can('orders.read') ? { href: resolve('invoices'), label: 'Facturas', icon: 'wallet' } : null,
+			can('orders.read')
+				? { href: resolve('calendar'), label: 'Calendario', icon: 'calendar' }
+				: null,
+			can('reports.read')
+				? { href: resolve('expenses'), label: 'Nuevo gasto', icon: 'expenses' }
+				: null
+		];
+		return actions.filter((action): action is QuickAction => action !== null);
+	});
 	const todayLabel = $derived(relativeDayLabel(reference));
 
 	$effect(() => {
@@ -138,36 +166,33 @@
 <TopBar title="Inicio" />
 
 <main class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl">
-	<div class="mb-5 flex items-end justify-between gap-3">
-		<div class="min-w-0">
-			<h2 class="truncate text-lg font-bold tracking-tight text-chocolate-900">
-				Hola, {data.user.fullName}
-			</h2>
-			<p class="text-sm text-chocolate-500 capitalize">{todayLabel}</p>
-		</div>
-		{#if canWriteOrders}
-			<a
-				href={resolve('orders/new')}
-				class="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white shadow-sm shadow-brand-600/20 transition-all hover:bg-brand-700 active:scale-[0.98] dark:bg-brand-600 dark:hover:bg-brand-500"
-			>
-				<Icon name="plus" class="size-4" />
-				<span>Pedido</span>
-			</a>
-		{/if}
+	<div class="mb-4 min-w-0">
+		<p class="text-sm font-medium text-chocolate-500 capitalize">{todayLabel}</p>
+		<h2 class="truncate text-2xl font-bold tracking-tight text-chocolate-900">
+			Hola, {data.user.fullName.split(' ')[0]}
+		</h2>
 	</div>
 
-	{#if sync.pendingWrites > 0}
-		<p
-			class="mb-4 rounded-xl bg-status-warn/15 px-3.5 py-2.5 text-xs font-medium text-status-warn ring-1 ring-status-warn/25 ring-inset"
-			role="status"
-		>
-			{sync.pendingWrites === 1
-				? '1 cambio pendiente de sincronizar'
-				: `${sync.pendingWrites} cambios pendientes de sincronizar`}
-			{#if !sync.online}
-				· se enviarán al recuperar la conexión
-			{/if}
-		</p>
+	{#if quickActions.length > 0}
+		<nav aria-label="Accesos rápidos" class="mb-6">
+			<ul class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefs are resolved in the script -->
+				{#each quickActions as action (action.label)}
+					<li>
+						<a
+							href={action.href}
+							class="quick-action {action.primary ? 'quick-action-primary' : ''}"
+						>
+							<span class="quick-action-icon" aria-hidden="true">
+								<Icon name={action.icon} class="size-5" />
+							</span>
+							<span class="min-w-0">{action.label}</span>
+						</a>
+					</li>
+				{/each}
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			</ul>
+		</nav>
 	{/if}
 
 	<section class="mb-6" aria-label="Resumen del día">

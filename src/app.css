@@ -97,7 +97,8 @@
 	--glass-lens-shade: rgba(30, 23, 25, 0.1);
 	--glass-lens-ring: rgba(3, 152, 158, 0.26);
 	--glass-lens-shadow: rgba(30, 23, 25, 0.22);
-	--glass-header-bg: rgba(252, 252, 250, 0.84);
+	--glass-header-bg: rgba(252, 252, 250, 0.72);
+	--glass-menu-bg: rgba(255, 255, 255, 0.9);
 	--glass-header-border: rgba(215, 216, 212, 0.58);
 
 	/* `color-scheme` lets native inputs (date pickers, scrollbars) follow. */
@@ -158,7 +159,8 @@
 	--glass-lens-shade: rgba(0, 0, 0, 0.25);
 	--glass-lens-ring: rgba(45, 212, 219, 0.28);
 	--glass-lens-shadow: rgba(0, 0, 0, 0.5);
-	--glass-header-bg: rgba(16, 19, 20, 0.88);
+	--glass-header-bg: rgba(16, 19, 20, 0.74);
+	--glass-menu-bg: rgba(30, 35, 37, 0.94);
 	--glass-header-border: rgba(255, 255, 255, 0.09);
 }
 
@@ -240,8 +242,8 @@ body {
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
 	.liquid-glass-header {
-		-webkit-backdrop-filter: blur(18px) saturate(150%);
-		backdrop-filter: blur(18px) saturate(150%);
+		-webkit-backdrop-filter: blur(24px) saturate(180%);
+		backdrop-filter: blur(24px) saturate(180%);
 	}
 
 	.liquid-glass-dock {
@@ -326,7 +328,29 @@ body {
 	}
 }
 
+/* Sync indicator: the icon pops in on every state change and spins while
+   syncing, so "it did something" is visible even without reading. */
+.sync-indicator-icon {
+	animation: liquid-icon-pop 480ms cubic-bezier(0.32, 1.45, 0.52, 1);
+}
+
+.sync-indicator-icon.is-spinning {
+	animation: sync-spin 900ms linear infinite;
+}
+
+@keyframes sync-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
+	.sync-indicator-icon,
+	.sync-indicator-icon.is-spinning,
+	.header-menu {
+		animation: none;
+	}
+
 	.liquid-glass-lens-track,
 	.liquid-glass-tab {
 		transition: none;
@@ -340,8 +364,223 @@ body {
 
 .liquid-glass-header {
 	background: var(--glass-header-bg);
-	border-bottom: 1px solid var(--glass-header-border);
-	box-shadow: 0 2px 12px -10px rgba(30, 23, 25, 0.24);
+	border-bottom: 0.5px solid var(--glass-header-border);
+	box-shadow:
+		inset 0 -1px 0 var(--glass-rim-bottom),
+		0 6px 20px -16px rgba(30, 23, 25, 0.35);
+}
+
+/*
+ * Native date fields on iOS Safari ignore `width: 100%`, center the value and
+ * collapse in height while empty, so they overflow narrow grid columns
+ * (invoice lines, order delivery). Reset them to behave like text inputs.
+ */
+input[type='date'] {
+	min-width: 0;
+	max-width: 100%;
+	-webkit-appearance: none;
+	appearance: none;
+	display: block;
+	line-height: normal;
+}
+input[type='date']::-webkit-date-and-time-value {
+	min-height: 1.5em;
+	text-align: left;
+}
+input[type='date']::-webkit-calendar-picker-indicator {
+	margin-inline-start: 0.25rem;
+	opacity: 0.6;
+	cursor: pointer;
+}
+
+/* Period arrows and "Hoy" in the calendar: 40px targets, quiet surface. */
+.calendar-nav-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 0.75rem;
+	border: 1px solid rgba(30, 23, 25, 0.1);
+	background: rgba(255, 255, 255, 0.85);
+	color: var(--color-chocolate-800);
+	transition:
+		background-color 150ms ease,
+		transform 150ms ease,
+		opacity 150ms ease;
+	-webkit-tap-highlight-color: transparent;
+}
+.calendar-nav-button:hover:not(:disabled) {
+	background: var(--color-cream-100);
+}
+.calendar-nav-button:active:not(:disabled) {
+	transform: scale(0.94);
+}
+.calendar-nav-button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+.dark .calendar-nav-button {
+	border-color: rgba(255, 255, 255, 0.1);
+	background: var(--color-cream-100);
+}
+.dark .calendar-nav-button:hover:not(:disabled) {
+	background: var(--color-cream-200);
+}
+
+/* Round 44px glass buttons in the header (back, account). */
+.header-icon-button {
+	display: inline-flex;
+	width: 2.75rem;
+	height: 2.75rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: 9999px;
+	color: var(--color-chocolate-800);
+	background: var(--glass-lens-bg);
+	box-shadow:
+		inset 0 1px 0 var(--glass-lens-rim),
+		inset 0 0 0 0.5px var(--glass-outer-ring),
+		0 2px 8px -4px var(--glass-lens-shadow);
+	transition:
+		transform 380ms var(--lens-spring, ease),
+		color var(--duration-fast) ease;
+}
+
+.header-icon-button:hover {
+	color: var(--color-brand-600);
+}
+
+.header-icon-button:active {
+	transform: scale(0.92);
+	transition-duration: 120ms;
+}
+
+.header-menu {
+	--lens-spring: cubic-bezier(0.32, 1.45, 0.52, 1);
+	position: absolute;
+	right: 0;
+	top: calc(100% + 0.5rem);
+	z-index: 50;
+	width: 15.5rem;
+	padding: 0.375rem;
+	border-radius: 1.25rem;
+	background: var(--glass-bg-fallback);
+	box-shadow:
+		inset 0 1px 0 var(--glass-rim-top),
+		inset 0 0 0 0.5px var(--glass-border),
+		0 0 0 0.5px var(--glass-outer-ring),
+		var(--glass-shadow);
+	transform-origin: top right;
+	animation: header-menu-in 320ms var(--lens-spring);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+	.header-menu {
+		background: var(--glass-menu-bg);
+		-webkit-backdrop-filter: blur(24px) saturate(185%);
+		backdrop-filter: blur(24px) saturate(185%);
+	}
+}
+
+@keyframes header-menu-in {
+	from {
+		opacity: 0;
+		transform: scale(0.86) translateY(-4px);
+	}
+}
+
+.header-menu-item {
+	display: flex;
+	width: 100%;
+	min-height: 2.75rem;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0 0.75rem;
+	border-radius: 0.875rem;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	color: var(--color-chocolate-900);
+	transition: background-color var(--duration-fast) ease;
+}
+
+.header-menu-item.text-status-danger {
+	color: var(--color-status-danger);
+}
+
+.header-menu-item:hover,
+.header-menu-item:focus-visible {
+	background: rgba(30, 23, 25, 0.06);
+}
+
+.dark .header-menu-item:hover,
+.dark .header-menu-item:focus-visible {
+	background: rgba(255, 255, 255, 0.08);
+}
+
+/* Home shortcuts: big, one-tap tiles for places without a tab. */
+.quick-action {
+	display: flex;
+	min-height: 3.5rem;
+	align-items: center;
+	gap: 0.625rem;
+	padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+	border-radius: 1.125rem;
+	font-size: 0.875rem;
+	line-height: 1.2;
+	font-weight: 600;
+	color: var(--color-chocolate-900);
+	background: #ffffff;
+	box-shadow:
+		0 1px 2px rgba(30, 23, 25, 0.06),
+		inset 0 0 0 1px var(--color-cream-200);
+	transition:
+		transform 360ms cubic-bezier(0.32, 1.45, 0.52, 1),
+		box-shadow var(--duration-fast) ease;
+}
+
+.quick-action:hover {
+	box-shadow:
+		0 4px 14px -6px rgba(30, 23, 25, 0.18),
+		inset 0 0 0 1px var(--color-cream-300);
+}
+
+.quick-action:active {
+	transform: scale(0.96);
+	transition-duration: 120ms;
+}
+
+.quick-action-icon {
+	display: inline-flex;
+	width: 2.125rem;
+	height: 2.125rem;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	border-radius: 0.75rem;
+	color: var(--color-brand-700);
+	background: color-mix(in srgb, var(--color-brand-500) 12%, transparent);
+}
+
+.quick-action-primary {
+	color: #ffffff;
+	background: var(--color-brand-600);
+	box-shadow:
+		0 6px 16px -8px color-mix(in srgb, var(--color-brand-600) 70%, transparent),
+		inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.quick-action-primary .quick-action-icon {
+	color: #ffffff;
+	background: rgba(255, 255, 255, 0.18);
+}
+
+.dark .quick-action:not(.quick-action-primary) {
+	background: var(--color-cream-100);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+
+.dark .quick-action:not(.quick-action-primary) .quick-action-icon {
+	color: var(--color-brand-300);
 }
 
 /* Content surfaces stay opaque and quiet; only navigation uses glass. */

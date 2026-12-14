@@ -32,7 +32,7 @@
 	/**
 	 * Gastos / Beneficios financial dashboard.
 	 *
-	 * Replaces the Stock section in the bottom navigation. Reads orders,
+	 * Own tab in the bottom navigation. Reads orders,
 	 * payments, and expenses from Dexie via `liveQuery` so calculations update
 	 * immediately whenever orders or expenses are modified, online or offline.
 	 */
@@ -278,52 +278,18 @@
 			Sin acceso a gastos y beneficios
 		</EmptyState>
 	{:else}
-		{#if sync.pendingWrites > 0 || sync.lastError}
-			<div
-				class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-status-warn/15 px-3.5 py-2.5 text-xs font-medium text-status-warn ring-1 ring-status-warn/25 ring-inset"
-				role="status"
-			>
-				<div class="min-w-0">
-					<p>
-						{#if sync.pendingWrites > 0}
-							{sync.pendingWrites === 1
-								? '1 cambio pendiente de sincronizar'
-								: `${sync.pendingWrites} cambios pendientes de sincronizar`}
-						{:else}
-							{sync.lastError}
-						{/if}
-						{#if !sync.online}
-							· se enviarán al recuperar la conexión
-						{/if}
-					</p>
-					{#if sync.lastDetail}
-						<p class="mt-0.5 truncate text-[11px] opacity-85">{sync.lastDetail}</p>
-					{/if}
-				</div>
-				{#if sync.online}
-					<button
-						type="button"
-						onclick={() => void sync.retry()}
-						disabled={sync.status === 'syncing'}
-						class="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-status-warn/20 px-2.5 text-xs font-semibold text-status-warn transition-colors hover:bg-status-warn/30 disabled:opacity-50"
-					>
-						<Icon name="sync" class="size-3.5 {sync.status === 'syncing' ? 'animate-spin' : ''}" />
-						<span>{sync.status === 'syncing' ? 'Sincronizando…' : 'Sincronizar ahora'}</span>
-					</button>
-				{/if}
-			</div>
-		{/if}
-
 		<!-- Selector de mes y año -------------------------------------------- -->
 		<section class="mb-5" aria-label="Selector de mes y año">
-			<Card class="p-3.5">
-				<div class="flex flex-wrap items-center justify-between gap-2">
-					<div class="flex items-center gap-1.5">
+			<Card class="p-2.5 sm:p-3.5">
+				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+					<!-- Arrows keep their size; the two selects share what is left, so
+					     the row always fits, down to 320px phones. -->
+					<div class="flex w-full min-w-0 items-center gap-1 sm:w-auto sm:gap-1.5">
 						<button
 							type="button"
 							onclick={() => stepMonth(-1)}
 							aria-label="Mes anterior"
-							class="inline-flex size-10 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
+							class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
 						>
 							<Icon name="chevron-left" class="size-4" />
 						</button>
@@ -335,7 +301,7 @@
 								const month = Number.parseInt(event.currentTarget.value, 10);
 								selectPeriod(selectedYear, month);
 							}}
-							class="h-10 rounded-xl border border-cream-300 bg-white px-3 text-sm font-semibold text-chocolate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-chocolate-300/70 dark:bg-cream-200/80"
+							class="h-10 min-w-0 flex-1 appearance-none rounded-xl border border-cream-300 bg-white px-2 text-center text-sm font-semibold text-chocolate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
 						>
 							{#each MONTH_NAMES as name, index (name)}
 								<option value={String(index + 1)}>{name}</option>
@@ -349,7 +315,7 @@
 								const year = Number.parseInt(event.currentTarget.value, 10);
 								selectPeriod(year, selectedMonth);
 							}}
-							class="h-10 rounded-xl border border-cream-300 bg-white px-3 text-sm font-semibold text-chocolate-900 tabular-nums outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-chocolate-300/70 dark:bg-cream-200/80"
+							class="h-10 w-[4.5rem] shrink-0 appearance-none rounded-xl border border-cream-300 bg-white px-2 text-center text-sm font-semibold text-chocolate-900 tabular-nums outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
 						>
 							{#each availableYears as year (year)}
 								<option value={String(year)}>{year}</option>
@@ -360,7 +326,7 @@
 							type="button"
 							onclick={() => stepMonth(1)}
 							aria-label="Mes siguiente"
-							class="inline-flex size-10 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
+							class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
 						>
 							<Icon name="chevron-right" class="size-4" />
 						</button>
@@ -370,7 +336,7 @@
 						<button
 							type="button"
 							onclick={() => selectPeriod(currentYear, currentMonth)}
-							class="inline-flex h-10 items-center rounded-xl border border-cream-300/80 bg-cream-50 px-3 text-xs font-semibold text-brand-700 transition-colors hover:border-brand-400 dark:border-white/10 dark:bg-cream-200 dark:text-brand-300"
+							class="inline-flex h-10 items-center justify-center rounded-xl border border-cream-300/80 bg-cream-50 px-3 text-sm font-semibold text-brand-700 transition-colors hover:border-brand-400 sm:text-xs dark:border-white/10 dark:bg-cream-200 dark:text-brand-300"
 						>
 							Mes actual
 						</button>

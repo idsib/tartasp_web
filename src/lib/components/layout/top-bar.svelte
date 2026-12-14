@@ -1,117 +1,141 @@
 <script lang="ts">
-	/** Top bar: current section title + theme switch + connection state. */
+	/**
+	 * Top bar: where am I, how do I go back, is my data safe.
+	 *
+	 * - Section pages show the logo; sub-pages (a pedido, una factura…) show a
+	 *   back button instead, so returning never depends on the browser.
+	 * - The sync indicator is the only status shown in the bar.
+	 * - Theme and sign-out live in the account menu: rarely used, and
+	 *   sign-out out of reach of a stray tap next to the sync button.
+	 */
 	import { resolve } from '$app/paths';
 	import logo from '#lib/assets/logo.svg';
 	import Icon from '#lib/components/ui/icon.svelte';
+	import SyncIndicator from '#lib/components/layout/sync-indicator.svelte';
 	import { sync } from '#lib/stores/sync.svelte.js';
 	import { theme } from '#lib/stores/theme.svelte.js';
 
 	let {
 		title,
-		actions
+		subtitle,
+		back
 	}: {
 		title: string;
-		actions?: 'placeholder';
+		/** Small line under the title, e.g. the section a detail page belongs to. */
+		subtitle?: string;
+		/** Resolved href of the parent page; shows a back button when set. */
+		back?: string;
 	} = $props();
 
-	const connectionLabel = $derived(
-		sync.online
-			? sync.status === 'syncing'
-				? 'Sincronizando…'
-				: sync.lastError
-					? sync.lastError
-					: 'Conectado'
-			: 'Sin conexión'
+	let menuOpen = $state(false);
+	let menuRoot: HTMLElement | null = $state(null);
+
+	const lastSyncLabel = $derived(
+		sync.lastSyncAt
+			? `Última sincronización: ${new Intl.DateTimeFormat('es-ES', {
+					hour: '2-digit',
+					minute: '2-digit'
+				}).format(new Date(sync.lastSyncAt))}`
+			: 'Aún no se ha sincronizado en esta sesión'
 	);
 
-	const connectionTone = $derived(
-		!sync.online
-			? 'bg-status-warn/14 text-status-warn ring-status-warn/25'
-			: sync.lastError
-				? 'bg-status-danger/14 text-status-danger ring-status-danger/25'
-				: 'bg-status-ok/14 text-status-ok ring-status-ok/25'
-	);
-
-	const connectionIcon = $derived(
-		!sync.online ? 'wifi-off' : sync.status === 'syncing' ? 'sync' : 'wifi'
-	);
-
-	const themeLabel = $derived(
-		theme.mode === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'
-	);
+	function closeOnOutside(event: PointerEvent) {
+		if (menuOpen && menuRoot && !menuRoot.contains(event.target as Node)) menuOpen = false;
+	}
 </script>
 
+<svelte:window
+	onpointerdown={closeOnOutside}
+	onkeydown={(event) => {
+		if (event.key === 'Escape') menuOpen = false;
+	}}
+/>
+
 <header class="liquid-glass-header sticky top-0 z-30" style="padding-top: var(--safe-area-top)">
-	<div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
-		<div class="flex min-w-0 items-center gap-2.5">
-			<div
-				class="flex size-9 shrink-0 items-center justify-center rounded-xl border border-cream-300/70 bg-white/85 p-1 shadow-xs dark:border-white/10 dark:bg-cream-200/80"
-			>
-				<img src={logo} alt="Tartas Paola" class="size-full object-contain" />
+	<div
+		class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:px-4"
+		style="padding-left: max(0.75rem, var(--safe-area-left)); padding-right: max(0.75rem, var(--safe-area-right))"
+	>
+		<div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+			{#if back}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass resolve() -->
+				<a href={back} class="header-icon-button" aria-label="Volver" title="Volver">
+					<Icon name="chevron-left" class="size-[22px]" />
+				</a>
+			{:else}
+				<a
+					href={resolve('dashboard')}
+					class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-white p-1 shadow-[0_1px_2px_rgba(30,23,25,0.08),inset_0_0_0_1px_rgba(30,23,25,0.06)] dark:bg-cream-200"
+					aria-label="Tartas Paola, ir a inicio"
+				>
+					<img src={logo} alt="" class="size-full object-contain" />
+				</a>
+			{/if}
+			<div class="min-w-0">
+				<!-- Up to two lines: long codes ("Editar PED-26-00001") must stay
+				     readable on 320px phones instead of ending in "…". -->
+				<h1
+					class="line-clamp-2 text-base leading-snug font-bold tracking-tight break-words text-chocolate-900 sm:text-[17px]"
+				>
+					<!-- Each word stays whole, so a code like PED-26-00001 never splits at
+					     its hyphens; the line breaks at the space instead. -->
+					{#each title.split(' ') as word, index (index)}{index > 0 ? ' ' : ''}<span
+							class="whitespace-nowrap">{word}</span
+						>{/each}
+				</h1>
+				{#if subtitle}
+					<p class="truncate text-xs leading-tight text-chocolate-500">{subtitle}</p>
+				{/if}
 			</div>
-			<h1 class="truncate text-base font-semibold tracking-tight text-chocolate-900">{title}</h1>
 		</div>
 
-		<div class="flex items-center gap-2">
-			<button
-				type="button"
-				onclick={() => void sync.retry()}
-				disabled={!sync.online || sync.status === 'syncing'}
-				aria-label={sync.online
-					? sync.status === 'syncing'
-						? 'Sincronizando'
-						: connectionLabel + '. Sincronizar ahora'
-					: 'Sin conexión'}
-				title={sync.online ? 'Sincronizar ahora' : 'Sin conexión'}
-				class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition-opacity ring-inset hover:opacity-85 disabled:cursor-default disabled:hover:opacity-100 {connectionTone}"
-			>
-				<Icon
-					name={connectionIcon}
-					class="size-3.5 shrink-0 {sync.online && sync.status === 'syncing' ? 'animate-spin' : ''}"
-				/>
-				<span class="hidden sm:inline">{connectionLabel}</span>
-			</button>
+		<div class="flex shrink-0 items-center gap-1 sm:gap-1.5">
+			<SyncIndicator />
 
-			<button
-				type="button"
-				class="inline-flex size-11 items-center justify-center rounded-full border border-cream-300/75 bg-white/65
-				       text-chocolate-700 shadow-xs transition-all duration-[--duration-fast]
-				       hover:border-brand-300 hover:bg-white hover:text-brand-600 focus-visible:outline-2
-				       focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-95
-				       dark:border-white/10 dark:bg-white/6 dark:text-chocolate-700
-				       dark:hover:border-brand-400/40 dark:hover:bg-white/12 dark:hover:text-brand-300"
-				onclick={() => theme.toggle()}
-				aria-label={themeLabel}
-				title={themeLabel}
-			>
-				<Icon name={theme.mode === 'dark' ? 'sun' : 'moon'} class="size-[18px]" />
-			</button>
-
-			<form method="POST" action={resolve('/logout')}>
-				<button
-					type="submit"
-					class="inline-flex size-11 items-center justify-center rounded-full border border-cream-300/75 bg-white/65
-					       text-chocolate-700 shadow-xs transition-all duration-[--duration-fast]
-					       hover:border-status-danger/40 hover:bg-status-danger/10 hover:text-status-danger
-					       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-status-danger
-					       active:scale-95 dark:border-white/10 dark:bg-white/6 dark:text-chocolate-700
-					       dark:hover:border-status-danger/40 dark:hover:bg-status-danger/15 dark:hover:text-status-danger"
-					aria-label="Cerrar sesión"
-					title="Cerrar sesión"
-				>
-					<Icon name="logout" class="size-[18px]" />
-				</button>
-			</form>
-
-			{#if actions}
+			<div class="relative" bind:this={menuRoot}>
 				<button
 					type="button"
-					class="inline-flex size-11 items-center justify-center rounded-full text-chocolate-600 transition-colors duration-[--duration-fast] hover:bg-chocolate-100 dark:hover:bg-white/10"
-					aria-label="Más opciones"
+					class="header-icon-button"
+					aria-label="Menú de la cuenta"
+					aria-haspopup="menu"
+					aria-expanded={menuOpen}
+					onclick={() => (menuOpen = !menuOpen)}
 				>
-					<Icon name="more" class="size-5" />
+					<Icon name="user" class="size-[22px]" />
 				</button>
-			{/if}
+
+				{#if menuOpen}
+					<div class="header-menu" role="menu" aria-label="Cuenta">
+						<button
+							type="button"
+							role="menuitem"
+							class="header-menu-item"
+							onclick={() => theme.toggle()}
+						>
+							<Icon name={theme.mode === 'dark' ? 'sun' : 'moon'} class="size-5" />
+							<span class="flex-1 text-left">
+								{theme.mode === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+							</span>
+						</button>
+
+						<div class="px-3 py-2 text-xs text-chocolate-500">
+							<p>{lastSyncLabel}</p>
+							{#if sync.lastDetail}
+								<p class="mt-1 text-status-danger">{sync.lastDetail}</p>
+							{/if}
+						</div>
+
+						<div class="my-1 h-px bg-chocolate-900/8 dark:bg-white/8"></div>
+
+						<form method="POST" action={resolve('/logout')}>
+							<button type="submit" role="menuitem" class="header-menu-item text-status-danger">
+								<Icon name="logout" class="size-5" />
+								<span class="flex-1 text-left">Cerrar sesión</span>
+							</button>
+						</form>
+					</div>
+				{/if}
+			</div>
 		</div>
 	</div>
 </header>

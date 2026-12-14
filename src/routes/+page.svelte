@@ -38,7 +38,7 @@
 		<div>
 			<h1 class="text-2xl font-bold tracking-tight text-chocolate-900">Tartas Paola</h1>
 			<p class="mt-1.5 max-w-sm text-sm text-chocolate-500">
-				Gestión de inventario, pedidos, producción y trabajadores.
+				Gestión de pedidos, facturas, gastos y calendario.
 			</p>
 		</div>
 		<a

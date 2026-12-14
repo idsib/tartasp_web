@@ -124,7 +124,11 @@
 	<title>{detail ? `${detail.order.code} · Pedidos` : 'Pedido'} · Tartas Paola</title>
 </svelte:head>
 
-<TopBar title={detail ? detail.order.code : 'Pedido'} />
+<TopBar
+	title={detail ? detail.order.code : 'Pedido'}
+	subtitle={detail?.customer?.name ?? 'Pedidos'}
+	back={resolve('orders')}
+/>
 
 <main class="mx-auto max-w-2xl px-4 py-4 pb-24">
 	{#if !loaded}

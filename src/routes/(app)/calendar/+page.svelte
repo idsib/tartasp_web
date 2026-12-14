@@ -18,7 +18,7 @@
 
 	/**
 	 * Google Calendar-style schedule synchronized with Dexie orders,
-	 * production tasks, and inventory stock alerts.
+	 * and production tasks.
 	 */
 
 	type FilterKind = 'all' | CalendarEventKind;
@@ -112,6 +112,9 @@
 		if (view === 'day') selectedDate = anchorDate;
 	}
 
+	/** "Hoy" has nothing to do while today is already the focused day. */
+	const isShowingToday = $derived(anchorDate === reference && selectedDate === reference);
+
 	function jumpToday() {
 		anchorDate = reference;
 		selectedDate = reference;
@@ -129,11 +132,6 @@
 	}
 
 	function chipTone(event: CalendarEvent): string {
-		if (event.kind === 'stock_alert') {
-			return event.severity === 'critical'
-				? 'bg-status-danger/16 text-status-danger'
-				: 'bg-status-warn/18 text-status-warn';
-		}
 		if (event.kind === 'prep') {
 			return event.isOverdue
 				? 'bg-status-danger/16 text-status-danger'
@@ -145,9 +143,6 @@
 	}
 
 	function dotTone(event: CalendarEvent): string {
-		if (event.kind === 'stock_alert') {
-			return event.severity === 'critical' ? 'bg-status-danger' : 'bg-status-warn';
-		}
 		if (event.kind === 'prep') {
 			return event.isOverdue ? 'bg-status-danger' : 'bg-strawberry-500';
 		}
@@ -177,39 +172,47 @@
 <main class="mx-auto max-w-3xl px-4 py-4 pb-28 lg:max-w-6xl">
 	<!-- Toolbar estilo Google Calendar --------------------------------------- -->
 	<section class="mb-3 flex flex-col gap-2.5" aria-label="Controles del calendario">
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<div class="flex items-center gap-1.5">
-				<button
-					type="button"
-					onclick={() => stepPeriod(-1)}
-					aria-label="Periodo anterior"
-					class="inline-flex size-9 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-100 dark:hover:bg-cream-200"
+		<!-- Mobile: title + arrows on one row, view switcher full width below.
+		     From sm up everything sits on one row. -->
+		<div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+			<div class="flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
+				<h2
+					class="min-w-0 text-lg leading-tight font-bold tracking-tight text-chocolate-900 first-letter:uppercase sm:order-last sm:text-base"
+					aria-live="polite"
 				>
-					<Icon name="chevron-left" class="size-4" />
-				</button>
-				<button
-					type="button"
-					onclick={jumpToday}
-					class="inline-flex h-9 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 px-3 text-xs font-semibold text-chocolate-800 transition-colors hover:border-brand-400 hover:text-brand-600 active:scale-95 dark:border-white/10 dark:bg-cream-100 dark:hover:text-brand-300"
-				>
-					Hoy
-				</button>
-				<button
-					type="button"
-					onclick={() => stepPeriod(1)}
-					aria-label="Periodo siguiente"
-					class="inline-flex size-9 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-100 dark:hover:bg-cream-200"
-				>
-					<Icon name="chevron-right" class="size-4" />
-				</button>
-
-				<h2 class="ml-1 text-base font-bold tracking-tight text-chocolate-900 capitalize">
 					{periodTitle}
 				</h2>
+
+				<div class="flex shrink-0 items-center gap-1.5">
+					<button
+						type="button"
+						onclick={() => stepPeriod(-1)}
+						aria-label="Periodo anterior"
+						class="calendar-nav-button size-10"
+					>
+						<Icon name="chevron-left" class="size-[18px]" />
+					</button>
+					<button
+						type="button"
+						onclick={jumpToday}
+						disabled={isShowingToday}
+						class="calendar-nav-button h-10 px-3.5 text-sm font-semibold"
+					>
+						Hoy
+					</button>
+					<button
+						type="button"
+						onclick={() => stepPeriod(1)}
+						aria-label="Periodo siguiente"
+						class="calendar-nav-button size-10"
+					>
+						<Icon name="chevron-right" class="size-[18px]" />
+					</button>
+				</div>
 			</div>
 
 			<div
-				class="grid grid-cols-3 gap-0.5 rounded-xl bg-cream-100 p-1 ring-1 ring-cream-300/70 dark:bg-cream-200/70 dark:ring-white/8"
+				class="grid w-full grid-cols-3 gap-0.5 rounded-xl bg-cream-100 p-1 ring-1 ring-cream-300/70 sm:w-auto dark:bg-cream-200/70 dark:ring-white/8"
 				role="group"
 				aria-label="Vista del calendario"
 			>
@@ -221,7 +224,7 @@
 							view = option.id as CalendarView;
 							anchorDate = selectedDate;
 						}}
-						class="h-8 rounded-lg px-3 text-xs font-semibold transition-all duration-[--duration-fast]
+						class="h-9 rounded-lg px-3 text-sm font-semibold transition-all duration-[--duration-fast] sm:h-8 sm:text-xs
 						       {view === option.id
 							? 'bg-brand-600 text-white shadow-xs dark:bg-brand-500'
 							: 'text-chocolate-600 hover:text-chocolate-900 dark:text-chocolate-600 dark:hover:text-chocolate-900'}"
@@ -233,13 +236,17 @@
 		</div>
 
 		<!-- Filtros rápidos sincronizados ------------------------------------- -->
-		<div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar eventos">
-			{#each [{ id: 'all', label: 'Todo', count: snapshot?.events.length ?? 0 }, { id: 'delivery', label: 'Entregas', count: snapshot?.counts.deliveries ?? 0 }, { id: 'prep', label: 'Preparación', count: snapshot?.counts.prep ?? 0 }, { id: 'stock_alert', label: 'Stock bajo', count: snapshot?.counts.stockAlerts ?? 0 }] as chip (chip.id)}
+		<div
+			class="-mx-4 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+			role="group"
+			aria-label="Filtrar eventos"
+		>
+			{#each [{ id: 'all', label: 'Todo', count: snapshot?.events.length ?? 0 }, { id: 'delivery', label: 'Entregas', count: snapshot?.counts.deliveries ?? 0 }, { id: 'prep', label: 'Preparación', count: snapshot?.counts.prep ?? 0 }] as chip (chip.id)}
 				<button
 					type="button"
 					aria-pressed={activeFilter === chip.id}
 					onclick={() => (activeFilter = chip.id as FilterKind)}
-					class="inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 transition-all ring-inset
+					class="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium ring-1 transition-all ring-inset sm:h-8 sm:px-3 sm:text-xs
 					       {activeFilter === chip.id
 						? 'bg-brand-600 text-white ring-brand-600 dark:bg-brand-500 dark:ring-brand-500'
 						: 'bg-white/75 text-chocolate-700 ring-cream-300/80 hover:bg-cream-100 dark:bg-cream-100 dark:ring-white/10 dark:hover:bg-cream-200'}"
@@ -431,16 +438,6 @@
 									{#if event.kind === 'delivery'}
 										<a
 											href={resolve('/(app)/orders/[id]', { id: event.orderId })}
-											class="truncate rounded px-1.5 py-0.5 text-[11px] font-medium {chipTone(
-												event
-											)}"
-											title={event.title}
-										>
-											{event.title}
-										</a>
-									{:else if event.kind === 'stock_alert'}
-										<a
-											href={resolve('/(app)/inventory/[id]', { id: event.ingredientId })}
 											class="truncate rounded px-1.5 py-0.5 text-[11px] font-medium {chipTone(
 												event
 											)}"

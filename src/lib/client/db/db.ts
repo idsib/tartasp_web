@@ -1,17 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type {
-	Ingredient,
-	StockBalance,
-	StockMovement,
-	WasteReason
-} from '#lib/domain/inventory/stock.js';
 import type { Product, Recipe, RecipeLine, Category } from '#lib/domain/catalog/product.js';
 import type { Customer, Order, OrderLine, Payment } from '#lib/domain/orders/order.js';
 import type { ProductionOrder, ProductionStep } from '#lib/domain/production/production.js';
 import type { Staff, WorkLog, Absence } from '#lib/domain/workers/staff.js';
 import type { Expense } from '#lib/domain/expenses/expense.js';
 import type { Invoice, InvoiceLine } from '#lib/domain/invoices/invoice.js';
-import type { Warehouses } from '#lib/client/db/schema.js';
 
 /**
  * Local cache in IndexedDB.
@@ -61,13 +54,8 @@ export type SyncCursor = {
 export const SYNCED_TABLES = [
 	'categories',
 	'products',
-	'ingredients',
 	'recipes',
 	'recipe_lines',
-	'warehouses',
-	'stock_balances',
-	'stock_movements',
-	'waste_reasons',
 	'customers',
 	'orders',
 	'order_lines',
@@ -84,25 +72,13 @@ export const SYNCED_TABLES = [
 
 export type SyncedTableName = (typeof SYNCED_TABLES)[number];
 
-/**
- * `stock_balances` has a composite primary key in PostgreSQL, which IndexedDB
- * cannot express. Locally the key is materialised as `id` (see `balanceId()`)
- * so the table still participates in the generic sync engine.
- */
-export type StockBalanceRow = StockBalance & { id: string };
-
 class TartasPaolaDatabase extends Dexie {
 	// Typed accessors. `EntityTable` means the primary key is `id` and Dexie
 	// infers the row type from it — no manual schema duplication.
 	categories!: EntityTable<Category, 'id'>;
 	products!: EntityTable<Product, 'id'>;
-	ingredients!: EntityTable<Ingredient, 'id'>;
 	recipes!: EntityTable<Recipe, 'id'>;
 	recipe_lines!: EntityTable<RecipeLine, 'id'>;
-	warehouses!: EntityTable<Warehouses, 'id'>;
-	stock_balances!: EntityTable<StockBalanceRow, 'id'>;
-	stock_movements!: EntityTable<StockMovement, 'id'>;
-	waste_reasons!: EntityTable<WasteReason, 'id'>;
 	customers!: EntityTable<Customer, 'id'>;
 	orders!: EntityTable<Order, 'id'>;
 	order_lines!: EntityTable<OrderLine, 'id'>;
@@ -160,6 +136,17 @@ class TartasPaolaDatabase extends Dexie {
 		this.version(4).stores({
 			invoices: 'id, number, status, issued_at, customer_name, deleted_at',
 			invoice_lines: 'id, invoice_id, sort_order, deleted_at'
+		});
+
+		// The Stock section was removed from the app: drop its local copies so
+		// devices stop storing (and syncing) inventory data. The server tables
+		// are untouched.
+		this.version(5).stores({
+			ingredients: null,
+			warehouses: null,
+			stock_balances: null,
+			stock_movements: null,
+			waste_reasons: null
 		});
 	}
 }

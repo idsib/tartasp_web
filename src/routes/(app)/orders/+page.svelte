@@ -6,11 +6,7 @@
 	import EmptyState from '#lib/components/data/empty-state.svelte';
 	import Icon from '#lib/components/ui/icon.svelte';
 	import OrderPaymentStatus from '#lib/components/orders/order-payment-status.svelte';
-	import {
-		watchOrdersOverview,
-		watchPendingSyncCount,
-		type OrderOverview
-	} from '#lib/client/orders/repository.js';
+	import { watchOrdersOverview, type OrderOverview } from '#lib/client/orders/repository.js';
 	import { sync } from '#lib/stores/sync.svelte.js';
 	import { formatMoney } from '#lib/core/money.js';
 	import { formatDateLabel, relativeDayLabel, today } from '#lib/core/dates.js';
@@ -24,7 +20,6 @@
 	 */
 
 	let orders = $state<OrderOverview[]>([]);
-	let pendingWrites = $state(0);
 	let loaded = $state(false);
 
 	const reference = today();
@@ -51,15 +46,11 @@
 				loaded = true;
 			}
 		});
-		const pendingSubscription = watchPendingSyncCount().subscribe({
-			next: (count) => (pendingWrites = count)
-		});
 
 		void sync.sync();
 
 		return () => {
 			ordersSubscription.unsubscribe();
-			pendingSubscription.unsubscribe();
 		};
 	});
 
@@ -112,20 +103,6 @@
 				<Icon name="close" class="size-4" />
 			</button>
 		</div>
-	{/if}
-
-	{#if pendingWrites > 0}
-		<p
-			class="mb-4 rounded-xl bg-status-warn/14 px-3.5 py-2.5 text-xs font-medium text-status-warn ring-1 ring-status-warn/25 ring-inset"
-			role="status"
-		>
-			{pendingWrites === 1
-				? '1 cambio pendiente de sincronizar'
-				: `${pendingWrites} cambios pendientes de sincronizar`}
-			{#if !sync.online}
-				· se enviarán al recuperar la conexión
-			{/if}
-		</p>
 	{/if}
 
 	<div class="mb-4 flex items-center justify-between gap-3">

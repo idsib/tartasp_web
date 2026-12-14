@@ -8,7 +8,6 @@
 	export type IconName =
 		| 'home'
 		| 'orders'
-		| 'inventory'
 		| 'expenses'
 		| 'calendar'
 		| 'cupcake'
@@ -32,12 +31,16 @@
 		| 'delivery'
 		| 'wallet'
 		| 'kitchen'
-		| 'stock-alert'
 		| 'entry'
 		| 'exit'
 		| 'waste'
 		| 'count'
-		| 'logout';
+		| 'logout'
+		| 'cloud-check'
+		| 'cloud-up'
+		| 'cloud-alert'
+		| 'cloud-off'
+		| 'user';
 
 	let {
 		name,
@@ -89,19 +92,6 @@
 		<path d="M9 4.5V3.75a1.25 1.25 0 0 1 1.25-1.25h3.5A1.25 1.25 0 0 1 15 3.75V4.5" />
 		<path d="M8.5 10.5l1.5 1.5 3-3" />
 		<path d="M8.5 15.5h7" />
-	{:else if name === 'inventory'}
-		{#if filled}
-			<path
-				d="M12 3L20 7.25v9.5L12 21l-8-4.25v-9.5L12 3Z"
-				fill="currentColor"
-				fill-opacity="0.18"
-				stroke="none"
-			/>
-		{/if}
-		<path d="M12 3l8 4.25v9.5L12 21l-8-4.25v-9.5L12 3Z" />
-		<path d="M4.2 7.4L12 11.75l7.8-4.35" />
-		<path d="M12 11.75V21" />
-		<path d="M8.25 5.15l7.75 4.2" />
 	{:else if name === 'expenses'}
 		{#if filled}
 			<rect
@@ -261,14 +251,6 @@
 			d="M6.25 14.5a3.25 3.25 0 0 1-.8-6.38A4.25 4.25 0 0 1 12 4.5a4.25 4.25 0 0 1 6.55 3.62 3.25 3.25 0 0 1-.8 6.38H6.25Z"
 		/>
 		<path d="M9.5 17h5" />
-	{:else if name === 'stock-alert'}
-		<path
-			d="M12 4.25l8.25 14.5a1.5 1.5 0 0 1-1.3 2.25H5.05a1.5 1.5 0 0 1-1.3-2.25L12 4.25Z"
-			fill="currentColor"
-			fill-opacity="0.16"
-		/>
-		<path d="M12 10v4.25" />
-		<circle cx="12" cy="17.25" r="1" fill="currentColor" stroke="none" />
 	{:else if name === 'entry'}
 		<path d="M12 4.5v10" />
 		<path d="M8 10.5l4 4 4-4" />
@@ -292,5 +274,29 @@
 		/>
 		<path d="M9.5 12H20" />
 		<path d="M16.5 8.25 20.25 12 16.5 15.75" />
+	{:else if name === 'cloud-check'}
+		<path
+			d="M7.25 18.75h10a4.25 4.25 0 0 0 .55-8.46 6 6 0 0 0-11.5-1.05 4.75 4.75 0 0 0 .95 9.51Z"
+		/>
+		<path d="M9.4 13.6l1.85 1.85 3.5-3.55" />
+	{:else if name === 'cloud-up'}
+		<path
+			d="M7.25 18.75h10a4.25 4.25 0 0 0 .55-8.46 6 6 0 0 0-11.5-1.05 4.75 4.75 0 0 0 .95 9.51Z"
+		/>
+		<path d="M12 16v-4.75" />
+		<path d="M9.9 13.1 12 11l2.1 2.1" />
+	{:else if name === 'cloud-alert'}
+		<path
+			d="M7.25 18.75h10a4.25 4.25 0 0 0 .55-8.46 6 6 0 0 0-11.5-1.05 4.75 4.75 0 0 0 .95 9.51Z"
+		/>
+		<path d="M12 11v2.6" />
+		<circle cx="12" cy="16" r="0.95" fill="currentColor" stroke="none" />
+	{:else if name === 'cloud-off'}
+		<path d="M9.3 7.1a6 6 0 0 1 8.5 3.19 4.25 4.25 0 0 1 2.1 7.4" />
+		<path d="M16.1 18.75H7.25a4.75 4.75 0 0 1-.95-9.51" />
+		<path d="M4 4l16 16" />
+	{:else if name === 'user'}
+		<circle cx="12" cy="8.75" r="3.5" />
+		<path d="M5.25 19.5a6.75 6.75 0 0 1 13.5 0" />
 	{/if}
 </svg>

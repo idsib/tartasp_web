@@ -50,7 +50,7 @@
 	<title>Facturas · Tartas Paola</title>
 </svelte:head>
 
-<TopBar title="Facturas" />
+<TopBar title="Facturas" subtitle="Pedidos" back={resolve('orders')} />
 
 <main class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl">
 	<div class="mb-4 flex flex-wrap items-center justify-between gap-3">

@@ -52,7 +52,7 @@
 			</p>
 		</div>
 	</a>
-{:else if event.kind === 'prep'}
+{:else}
 	{#if event.orderId}
 		<a
 			href={resolve('/(app)/orders/[id]', { id: event.orderId })}
@@ -92,30 +92,4 @@
 			</div>
 		</div>
 	{/if}
-{:else}
-	<a
-		href={resolve('/(app)/inventory/[id]', { id: event.ingredientId })}
-		class="surface-card surface-card-interactive flex items-start gap-3 p-3.5"
-	>
-		<span
-			class="flex size-9 shrink-0 items-center justify-center rounded-xl {event.severity ===
-			'critical'
-				? 'bg-status-danger/14 text-status-danger'
-				: 'bg-status-warn/14 text-status-warn'}"
-			aria-hidden="true"
-		>
-			<Icon name="stock-alert" class="size-4.5" />
-		</span>
-
-		<div class="min-w-0 flex-1">
-			<div class="flex items-center gap-1.5">
-				<StatusBadge
-					value={event.severity === 'critical' ? 'Sin stock' : 'Stock bajo'}
-					variant={event.severity === 'critical' ? 'danger' : 'warn'}
-				/>
-			</div>
-			<p class="mt-1 truncate text-sm font-semibold text-chocolate-900">{event.title}</p>
-			<p class="mt-0.5 truncate text-xs text-chocolate-500">{event.subtitle}</p>
-		</div>
-	</a>
 {/if}

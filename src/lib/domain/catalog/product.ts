@@ -70,7 +70,7 @@ export type RecipeLine = SyncedEntity & {
 
 /**
  * Business rule: total ingredient requirement for a recipe, including waste.
- * Used both by the production screen and by the inventory impact preview.
+ * Used by the production screen.
  */
 export function ingredientRequirement(line: Pick<RecipeLine, 'quantity' | 'wastePercent'>): number {
 	const base = Math.max(0, line.quantity);

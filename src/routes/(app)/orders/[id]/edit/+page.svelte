@@ -66,7 +66,11 @@
 	<title>{detail ? `Editar ${detail.order.code}` : 'Editar pedido'} · Tartas Paola</title>
 </svelte:head>
 
-<TopBar title={detail ? `Editar ${detail.order.code}` : 'Editar pedido'} />
+<TopBar
+	title={detail ? `Editar ${detail.order.code}` : 'Editar pedido'}
+	subtitle="Pedidos"
+	back={resolve('/(app)/orders/[id]', { id: orderId })}
+/>
 
 <main class="mx-auto max-w-2xl px-4 py-4 pb-24">
 	{#if !result}

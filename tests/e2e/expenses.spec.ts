@@ -59,7 +59,7 @@ test('expenses CRUD, filters, and monthly profit with unpaid orders', async ({ p
 	await page.getByRole('button', { name: 'Registrar pedido' }).click();
 	await expect(page).toHaveURL(/\/orders\?created=PED-/, { timeout: 25_000 });
 
-	// Navigate via the bottom navigation tab that replaced Stock
+	// Navigate via the Gastos tab in the bottom navigation
 	await page.getByRole('link', { name: 'Gastos' }).click();
 	await expect(page).toHaveURL(/\/expenses$/, { timeout: 25_000 });
 	await expect(page.getByRole('heading', { name: 'Gastos', exact: true })).toBeVisible();

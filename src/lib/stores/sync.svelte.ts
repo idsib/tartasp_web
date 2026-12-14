@@ -9,7 +9,10 @@
 type SyncStatus = 'idle' | 'syncing' | 'offline' | 'error';
 
 class SyncState {
-	online = $state(navigator.onLine);
+	// On the server (SSR) `navigator.onLine` is undefined; reading it as
+	// "offline" painted "Sin conexión" on every first render until hydration.
+	// Assume online there; `start()` corrects it from the real browser value.
+	online = $state(typeof navigator === 'undefined' || navigator.onLine !== false);
 	status = $state<SyncStatus>('idle');
 	/** Human-readable last error, shown in the sync banner. */
 	lastError = $state<string | null>(null);
@@ -28,6 +31,8 @@ class SyncState {
 	start(): void {
 		if (this.#started || typeof window === 'undefined') return;
 		this.#started = true;
+		this.online = navigator.onLine;
+		if (!this.online) this.status = 'offline';
 
 		window.addEventListener('online', () => {
 			this.online = true;

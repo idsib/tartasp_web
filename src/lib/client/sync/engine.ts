@@ -5,7 +5,6 @@ import {
 	type OutboxEntry,
 	type SyncedTableName
 } from '#lib/client/db/db.js';
-import { balanceId } from '#lib/client/db/schema.js';
 import { uuid } from '#lib/core/ids.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '#lib/server/supabase/database.types.js';
@@ -22,8 +21,8 @@ import type { Database } from '#lib/server/supabase/database.types.js';
  *           UUID) and then flushes to Supabase. The UI confirms immediately.
  *
  * Conflict policy: last-write-wins on `updated_at`. Explicitly documented and
- * deliberately simple: the quantities that actually need to be correct (stock,
- * payments) are written server-side through SECURITY DEFINER functions, so the
+ * deliberately simple: the quantities that actually need to be correct
+ * (payments) are written server-side through SECURITY DEFINER functions, so the
  * client never has to merge arithmetic.
  */
 
@@ -33,10 +32,10 @@ const MAX_ATTEMPTS = 5;
 /**
  * Tables whose rows are never re-created after the fact. A replayed insert
  * must be a no-op (`ON CONFLICT DO NOTHING`) instead of an upsert, so it never
- * rewrites history. Updates still go through `applyMutation('update')`: both
- * tables allow a soft-delete column only.
+ * rewrites history. Updates still go through `applyMutation('update')`: the
+ * table allows a soft-delete column only.
  */
-const APPEND_ONLY_TABLES = new Set<string>(['payments', 'stock_movements']);
+const APPEND_ONLY_TABLES = new Set<string>(['payments']);
 
 export type SyncOutcome = {
 	pulled: number;
@@ -265,21 +264,12 @@ async function pullTable(
 	if (!store) {
 		throw new Error(`no local table named ${table} (sync engine / Dexie schema mismatch)`);
 	}
-	// `stock_balances` has a composite primary key in PostgreSQL, which
-	// IndexedDB cannot express. The server row has no `id`, so it is
-	// materialised here with the same helper the UI uses.
-	const rows =
-		table === 'stock_balances'
-			? data.map((row) => ({
-					...row,
-					id: balanceId(String(row.ingredient_id), String(row.warehouse_id))
-				}))
-			: data;
+	const rows = data;
 
 	// Last-write-wins, actually applied per row. A pull that started
 	// before a local write can return the previous server version; writing
-	// it blindly would undo an optimistic change (a payment or a stock
-	// soft-delete) until the next pull. Older rows are simply ignored.
+	// it blindly would undo an optimistic change (a payment or an
+	// invoice soft-delete) until the next pull. Older rows are simply ignored.
 	const current = await store.bulkGet(rows.map((row) => row.id));
 	const fresh = rows.filter((row, index) => {
 		const local = current[index];
@@ -319,8 +309,6 @@ export async function syncNow(): Promise<SyncOutcome> {
  * server never stored (a rejected insert) is removed locally.
  */
 async function restoreFromServer(client: SupabaseClient<Database>, entry: OutboxEntry) {
-	// Composite-key table materialised client-side; the next pull fixes it.
-	if (entry.table === 'stock_balances') return;
 	const store = (
 		db as unknown as Record<
 			string,

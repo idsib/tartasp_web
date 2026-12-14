@@ -1,7 +1,6 @@
 import type { EntityId, IsoTimestamp, SyncedEntity } from '../shared/entities.js';
 import type { Recipe, RecipeLine } from '../catalog/product.js';
 import { ingredientRequirement } from '../catalog/product.js';
-import { stockState, type StockState } from '../inventory/stock.js';
 import type { Unit } from '#lib/core/units.js';
 
 /**
@@ -86,32 +85,4 @@ export function productionDemand(
 			unit: line.unit as Unit
 		};
 	});
-}
-/**
- * Business rule: can this production run actually be started, given current
- * stock? Returns per-ingredient shortfalls so the UI can show exactly what is
- * missing instead of a generic error.
- */
-export function productionShortfalls(
-	demand: readonly { ingredientId: EntityId; quantity: number; unit: Unit }[],
-	balances: readonly { ingredientId: EntityId; onHand: number; reserved: number }[]
-): { ingredientId: EntityId; requested: number; available: number; unit: Unit }[] {
-	const byIngredient = new Map(balances.map((balance) => [balance.ingredientId, balance]));
-
-	const shortfalls = [];
-	for (const item of demand) {
-		const balance = byIngredient.get(item.ingredientId);
-		const state: StockState = balance
-			? stockState(balance)
-			: { balance: 0, reserved: 0, available: 0 };
-		if (item.quantity > state.available) {
-			shortfalls.push({
-				ingredientId: item.ingredientId,
-				requested: item.quantity,
-				available: state.available,
-				unit: item.unit
-			});
-		}
-	}
-	return shortfalls;
 }

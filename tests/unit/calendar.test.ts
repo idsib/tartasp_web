@@ -53,7 +53,7 @@ describe('calendar grid and navigation math', () => {
 });
 
 describe('calendar event projection', () => {
-	it('projects deliveries, derived prep tasks, and low-stock alerts', () => {
+	it('projects deliveries on their delivery date only', () => {
 		const events = buildCalendarEvents({
 			reference: REFERENCE,
 			orders: [
@@ -81,35 +81,13 @@ describe('calendar event projection', () => {
 					deletedAt: null,
 					itemsSummary: ''
 				}
-			],
-			ingredients: [
-				{
-					id: 'ing-1',
-					name: 'Harina',
-					unit: 'kg',
-					minStock: 5,
-					onHand: 2,
-					reserved: 0,
-					active: true
-				},
-				{
-					id: 'ing-2',
-					name: 'Azúcar',
-					unit: 'kg',
-					minStock: 2,
-					onHand: 10,
-					reserved: 0,
-					active: true
-				}
 			]
 		});
 
 		const byDate = groupEventsByDate(events);
 
-		// Today has the low-stock alert for Harina
-		const todayEvents = byDate.get(REFERENCE) ?? [];
-		expect(todayEvents).toHaveLength(1);
-		expect(todayEvents[0]?.kind).toBe('stock_alert');
+		// Nothing is projected on today's date
+		expect(byDate.get(REFERENCE) ?? []).toHaveLength(0);
 
 		// Day before delivery (2026-11-26) has no advance reminder
 		expect(byDate.get('2026-11-26') ?? []).toHaveLength(0);
@@ -125,7 +103,7 @@ describe('calendar event projection', () => {
 		});
 	});
 
-	it('uses explicit production orders and flags recipe shortfalls', () => {
+	it('uses explicit production orders instead of derived prep tasks', () => {
 		const events = buildCalendarEvents({
 			reference: REFERENCE,
 			orders: [
@@ -155,27 +133,7 @@ describe('calendar event projection', () => {
 					orderId: 'ord-1',
 					deletedAt: null
 				}
-			],
-			ingredients: [
-				{
-					id: 'ing-choc',
-					name: 'Chocolate',
-					unit: 'kg',
-					minStock: 0,
-					onHand: 1,
-					reserved: 0,
-					active: true
-				}
-			],
-			recipesById: new Map([
-				[
-					'rec-1',
-					{
-						recipe: { id: 'rec-1', yieldQuantity: 1, yieldUnit: 'unit' },
-						lines: [{ ingredientId: 'ing-choc', quantity: 1, unit: 'kg', wastePercent: 0 }]
-					}
-				]
-			])
+			]
 		});
 
 		// Does not duplicate a derived prep task when a production_order is linked
@@ -184,15 +142,6 @@ describe('calendar event projection', () => {
 		expect(prepEvents[0]).toMatchObject({
 			productionOrderId: 'prod-1',
 			date: '2026-11-27'
-		});
-
-		// Flags shortfall on the production date (needs 2 kg, only 1 kg available)
-		const alerts = events.filter((e) => e.kind === 'stock_alert');
-		expect(alerts).toHaveLength(1);
-		expect(alerts[0]).toMatchObject({
-			date: '2026-11-27',
-			title: 'Falta Chocolate',
-			severity: 'warn'
 		});
 	});
 });

@@ -32,7 +32,13 @@
 	<title>Factura · Tartas Paola</title>
 </svelte:head>
 
-<TopBar title="Factura" />
+<TopBar
+	title={result?.state === 'ok' && result.detail.invoice.number
+		? `Factura ${result.detail.invoice.number}`
+		: 'Factura'}
+	subtitle="Facturas"
+	back={resolve('invoices')}
+/>
 
 <main class="mx-auto max-w-6xl px-4 py-4 pb-24">
 	{#if result === null}

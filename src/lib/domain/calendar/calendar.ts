@@ -1,27 +1,20 @@
 import { addDays, fromIsoDate, toIsoDate, weekdayIndex } from '#lib/core/dates.js';
-import type { Unit } from '#lib/core/units.js';
 import {
 	deliveryUrgency,
 	pendingAmount,
 	type DashboardOrder
 } from '#lib/domain/dashboard/summary.js';
-import { isLowStock } from '#lib/domain/inventory/stock.js';
-import {
-	productionDemand,
-	productionShortfalls,
-	type ProductionStatus
-} from '#lib/domain/production/production.js';
-import type { Recipe, RecipeLine } from '#lib/domain/catalog/product.js';
+import type { ProductionStatus } from '#lib/domain/production/production.js';
 
 /**
  * Calendar domain: pure scheduling, date-grid, and event-projection rules.
  *
- * Projects existing orders, production runs, and inventory alerts onto
+ * Projects existing orders and production runs onto
  * calendar days and time slots without touching Dexie or the network.
  */
 
 export type CalendarView = 'month' | 'week' | 'day';
-export type CalendarEventKind = 'delivery' | 'prep' | 'stock_alert';
+export type CalendarEventKind = 'delivery' | 'prep';
 
 export type CalendarOrderInput = DashboardOrder & {
 	id: string;
@@ -42,21 +35,6 @@ export type CalendarProductionInput = {
 	scheduledFor: string;
 	orderId: string | null;
 	deletedAt: string | null;
-};
-
-export type CalendarIngredientInput = {
-	id: string;
-	name: string;
-	unit: Unit;
-	minStock: number;
-	onHand: number;
-	reserved: number;
-	active: boolean;
-};
-
-export type CalendarRecipeInput = {
-	recipe: Pick<Recipe, 'id' | 'yieldQuantity' | 'yieldUnit'>;
-	lines: readonly Pick<RecipeLine, 'ingredientId' | 'quantity' | 'unit' | 'wastePercent'>[];
 };
 
 export type TimeSlotRange = {
@@ -93,20 +71,6 @@ export type CalendarEvent =
 			productionOrderId: string | null;
 			statusLabel: string;
 			isOverdue: boolean;
-	  }
-	| {
-			id: string;
-			kind: 'stock_alert';
-			date: string;
-			slot: null;
-			slotLabel: null;
-			title: string;
-			subtitle: string;
-			ingredientId: string;
-			onHand: number;
-			minStock: number;
-			unit: Unit;
-			severity: 'critical' | 'warn';
 	  };
 
 /** First day (`yyyy-mm-dd`) of the month containing `anchorDate`. */
@@ -202,42 +166,25 @@ const PRODUCTION_STATUS_LABEL: Record<ProductionStatus, string> = {
 };
 
 /**
- * Build all calendar events from orders, production orders, and inventory.
+ * Build all calendar events from orders and production orders.
  *
  * - Deliveries: all non-deleted, non-cancelled orders on `deliveryDate`.
  * - Prep tasks: active `production_orders` on `scheduledFor`, PLUS derived prep
  *   tasks for active kitchen orders (`confirmed` / `in_production`) without a
  *   linked production run (scheduled the day before delivery, or on `reference`
  *   if already due/overdue).
- * - Stock alerts: active ingredients below/at `minStock` (shown on `reference`)
- *   and any ingredient shortfalls for planned `production_orders` (shown on
- *   their `scheduledFor` date).
  */
 export function buildCalendarEvents(input: {
 	orders: readonly CalendarOrderInput[];
 	productionOrders?: readonly CalendarProductionInput[];
-	ingredients: readonly CalendarIngredientInput[];
-	recipesById?: ReadonlyMap<string, CalendarRecipeInput>;
 	reference: string;
 }): CalendarEvent[] {
-	const {
-		orders,
-		productionOrders = [],
-		ingredients,
-		recipesById = new Map<string, CalendarRecipeInput>(),
-		reference
-	} = input;
+	const { orders, productionOrders = [], reference } = input;
 
 	const events: CalendarEvent[] = [];
 	const ordersWithProduction = new Set<string>();
 
-	// 1. Explicit production orders (preparation tasks + recipe shortfall checks)
-	const ingredientsById = new Map(ingredients.map((item) => [item.id, item]));
-	const balanceList = ingredients.map((item) => ({
-		ingredientId: item.id,
-		onHand: item.onHand,
-		reserved: item.reserved
-	}));
+	// 1. Explicit production orders (preparation tasks)
 
 	for (const prod of productionOrders) {
 		if (prod.deletedAt !== null || prod.status === 'cancelled') continue;
@@ -256,32 +203,6 @@ export function buildCalendarEvents(input: {
 			statusLabel: PRODUCTION_STATUS_LABEL[prod.status],
 			isOverdue: prod.status !== 'completed' && prod.scheduledFor < reference
 		});
-
-		if (prod.status !== 'completed') {
-			const recipeData = recipesById.get(prod.recipeId);
-			if (recipeData && recipeData.recipe.yieldQuantity > 0) {
-				const demand = productionDemand(recipeData.recipe, recipeData.lines, prod.plannedQuantity);
-				const shortfalls = productionShortfalls(demand, balanceList);
-				for (const shortfall of shortfalls) {
-					const ing = ingredientsById.get(shortfall.ingredientId);
-					if (!ing) continue;
-					events.push({
-						id: `shortfall-${prod.id}-${ing.id}`,
-						kind: 'stock_alert',
-						date: prod.scheduledFor,
-						slot: null,
-						slotLabel: null,
-						title: `Falta ${ing.name}`,
-						subtitle: `Necesario para ${prod.code}: ${shortfall.requested} ${shortfall.unit} (disp. ${shortfall.available})`,
-						ingredientId: ing.id,
-						onHand: ing.onHand,
-						minStock: ing.minStock,
-						unit: ing.unit,
-						severity: shortfall.available <= 0 ? 'critical' : 'warn'
-					});
-				}
-			}
-		}
 	}
 
 	// 2. Deliveries (shown only on their delivery date, no advance reminder)
@@ -304,27 +225,6 @@ export function buildCalendarEvents(input: {
 			urgency,
 			total: order.total,
 			pending
-		});
-	}
-
-	// 3. Current low-stock inventory alerts (anchored on today's date)
-	for (const ingredient of ingredients) {
-		if (!ingredient.active) continue;
-		if (!isLowStock(ingredient.onHand, ingredient.minStock)) continue;
-
-		events.push({
-			id: `stock-${ingredient.id}`,
-			kind: 'stock_alert',
-			date: reference,
-			slot: null,
-			slotLabel: null,
-			title: `Stock bajo: ${ingredient.name}`,
-			subtitle: `Disponible ${ingredient.onHand} ${ingredient.unit} · mín. ${ingredient.minStock} ${ingredient.unit}`,
-			ingredientId: ingredient.id,
-			onHand: ingredient.onHand,
-			minStock: ingredient.minStock,
-			unit: ingredient.unit,
-			severity: ingredient.onHand <= 0 ? 'critical' : 'warn'
 		});
 	}
 
