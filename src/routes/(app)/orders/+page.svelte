@@ -137,6 +137,13 @@
 		</div>
 		<div class="flex shrink-0 items-center gap-2">
 			<a
+				href={resolve('invoices')}
+				class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-chocolate-100 px-3.5 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200 dark:bg-cream-200 dark:hover:bg-cream-300"
+			>
+				<Icon name="wallet" class="size-4" />
+				<span>Facturas</span>
+			</a>
+			<a
 				href={resolve('orders/customers')}
 				class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-chocolate-100 px-3.5 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200 dark:bg-cream-200 dark:hover:bg-cream-300"
 			>

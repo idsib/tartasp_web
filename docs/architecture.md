@@ -44,7 +44,7 @@ cuestan. Vivir en módulos puros, sin I/O ni frameworks, significa:
 
 ## Modelo de datos
 
-Fuente de verdad: `supabase/migrations/` (18 migraciones). Los tipos TS en
+Fuente de verdad: `supabase/migrations/` (22 migraciones). Los tipos TS en
 `src/lib/server/supabase/database.types.ts` se regeneran con `npm run db:types`.
 
 Dominios y tablas:
@@ -56,6 +56,7 @@ Dominios y tablas:
 | Inventario | `warehouses`, `stock_movements`, `stock_balances`, `waste_reasons`, `stock_counts`, `stock_count_lines` |
 | Compras    | `suppliers`, `purchase_orders`, `purchase_order_lines`                                                  |
 | Pedidos    | `customers`, `orders`, `order_lines`, `payments`                                                        |
+| Facturas   | `invoices`, `invoice_lines`                                                                             |
 | Producción | `production_orders`, `production_steps`                                                                 |
 | Personal   | `staff`, `work_logs`, `absences`, `payroll_periods`, `payroll_lines`                                    |
 | Sistema    | `audit_log`, `app_settings`, secuencias de códigos                                                      |

@@ -60,6 +60,7 @@
 		"@supabase/supabase-js": "^2.119.0",
 		"date-fns": "^4.4.0",
 		"dexie": "^4.4.7",
+		"jspdf": "^4.2.1",
 		"sveltekit-superforms": "^3.1.0",
 		"zod": "^4.6.7"
 	}

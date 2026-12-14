@@ -560,6 +560,45 @@ export type Database = {
 				Update: Loose<Database['public']['Tables']['expenses']['Row']>;
 				Relationships: [];
 			};
+			invoices: {
+				Row: {
+					id: string;
+					number: string | null;
+					status: 'draft' | 'issued';
+					order_id: string | null;
+					customer_id: string | null;
+					customer_name: string;
+					customer_tax_id: string;
+					customer_address: string;
+					issued_at: string;
+					shipping: number;
+					vat_rate: number;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: Loose<Database['public']['Tables']['invoices']['Row']>;
+				Update: Loose<Database['public']['Tables']['invoices']['Row']>;
+				Relationships: [];
+			};
+			invoice_lines: {
+				Row: {
+					id: string;
+					invoice_id: string;
+					delivery_note: string;
+					line_date: string | null;
+					description: string;
+					quantity: number;
+					unit_price: number;
+					sort_order: number;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: Loose<Database['public']['Tables']['invoice_lines']['Row']>;
+				Update: Loose<Database['public']['Tables']['invoice_lines']['Row']>;
+				Relationships: [];
+			};
 		};
 		Views: Record<string, never>;
 		Functions: {
