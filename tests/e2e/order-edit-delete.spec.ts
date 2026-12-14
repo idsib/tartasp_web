@@ -89,8 +89,9 @@ test('an order can be edited and deleted', async ({ page }) => {
 	await expect(page.getByText('3 × 10,00 €')).toBeVisible();
 
 	// --- Delete customer (while the order still exists) --------------------
-	await page.goto('/orders/customers');
-	await expect(page.getByRole('heading', { name: 'Clientes' })).toBeVisible();
+	// Customers live inside "Nuevo": the section is collapsed by default.
+	await page.goto('/orders/new');
+	await page.locator('details#clientes summary').click();
 
 	const customerRow = page.locator('li').filter({ hasText: customerName }).first();
 	await expect(customerRow).toBeVisible({ timeout: 25_000 });
@@ -103,12 +104,8 @@ test('an order can be edited and deleted', async ({ page }) => {
 	await expect(deleteCustomerDialog).toContainText('1 pedido');
 	await deleteCustomerDialog.getByRole('button', { name: 'Sí, eliminar' }).click();
 
-	await expect(page).toHaveURL(
-		new RegExp(`/orders/customers\\?deleted=${encodeURIComponent(customerName)}`),
-		{
-			timeout: 25_000
-		}
-	);
+	// Deletion happens in place: no navigation, so an order draft would survive.
+	await expect(page).toHaveURL(/\/orders\/new/, { timeout: 25_000 });
 	await expect(page.getByText(`${customerName} eliminado.`)).toBeVisible({ timeout: 25_000 });
 	await expect(page.locator('li').filter({ hasText: customerName })).toHaveCount(0, {
 		timeout: 25_000

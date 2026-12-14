@@ -1,35 +1,27 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import TopBar from '#lib/components/layout/top-bar.svelte';
-	import EmptyState from '#lib/components/data/empty-state.svelte';
 	import Button from '#lib/components/ui/button.svelte';
-	import Icon from '#lib/components/ui/icon.svelte';
 	import ConfirmDialog from '#lib/components/ui/confirm-dialog.svelte';
+	import Icon from '#lib/components/ui/icon.svelte';
 	import { watchCustomersOverview, type CustomerOverview } from '#lib/client/orders/repository.js';
 	import { sync } from '#lib/stores/sync.svelte.js';
-	import type { PageProps } from './$types';
 
 	/**
-	 * Customer management.
+	 * Customer management, folded into the new-order screen.
 	 *
-	 * Lists active customers with how many orders they have, so old customers
-	 * that no longer order can be removed from the picker without losing their
-	 * order history.
+	 * Customers are created by registering an order; this list only retires the
+	 * ones that no longer order. Deleting is a soft delete and is applied over
+	 * the sync engine, so the form being written above is never reloaded.
 	 */
 
-	let { data, form }: PageProps = $props();
+	let { canWrite }: { canWrite: boolean } = $props();
 
 	let customers = $state<CustomerOverview[]>([]);
 	let loaded = $state(false);
 	let pendingDelete = $state<CustomerOverview | null>(null);
 	let deleting = $state(false);
 	let deleteError = $state<string | null>(null);
-
-	const deletedName = $derived(page.url.searchParams.get('deleted'));
-	const canWrite = $derived(data.user.permissions.includes('orders.write'));
+	let deletedName = $state<string | null>(null);
 
 	const deleteDescription = $derived.by(() => {
 		if (!pendingDelete) return '';
@@ -56,50 +48,33 @@
 		return () => subscription.unsubscribe();
 	});
 
-	function dismissBanner() {
-		void goto(resolve('orders/customers'), { replaceState: true });
-	}
-
 	function orderCountLabel(count: number): string {
 		if (count === 0) return 'Sin pedidos';
 		return count === 1 ? '1 pedido' : `${count} pedidos`;
 	}
 </script>
 
-<svelte:head>
-	<title>Clientes · Tartas Paola</title>
-</svelte:head>
-
-<TopBar title="Clientes" />
-
-<main class="mx-auto max-w-2xl px-4 py-5 pb-28">
-	<div class="mb-4 flex items-center justify-between gap-3">
-		<a
-			href={resolve('orders')}
-			class="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-chocolate-600 transition-colors hover:bg-chocolate-100 dark:hover:bg-white/8"
-		>
-			<Icon name="arrow-left" class="size-4" />
-			<span>Pedidos</span>
-		</a>
-		<a
-			href={resolve('orders/new')}
-			class="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white shadow-sm shadow-brand-600/20 transition-all hover:bg-brand-700 active:scale-[0.98] dark:bg-brand-600 dark:hover:bg-brand-500"
-		>
-			<Icon name="plus" class="size-4" />
-			<span>Nuevo pedido</span>
-		</a>
-	</div>
+<details id="clientes" class="surface-card mt-4 p-4">
+	<summary class="cursor-pointer text-sm font-semibold text-chocolate-900">
+		Clientes
+		<span class="font-normal text-chocolate-500">
+			· {customers.length === 1 ? '1 cliente' : `${customers.length} clientes`}
+		</span>
+	</summary>
+	<p class="mt-1 text-xs text-chocolate-500">
+		Los clientes se crean al registrar un pedido. Aquí puedes retirar los que ya no piden.
+	</p>
 
 	{#if deletedName}
 		<div
-			class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-chocolate-100 px-3.5 py-2.5 text-sm text-chocolate-700 dark:bg-cream-200"
+			class="mt-3 flex items-center justify-between gap-3 rounded-xl bg-chocolate-100 px-3.5 py-2.5 text-sm text-chocolate-700 dark:bg-cream-200"
 			role="status"
 		>
 			<p>Cliente <strong class="font-semibold">{deletedName}</strong> eliminado.</p>
 			<button
 				type="button"
 				class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-chocolate-200 dark:hover:bg-white/10"
-				onclick={dismissBanner}
+				onclick={() => (deletedName = null)}
 				aria-label="Cerrar"
 			>
 				<Icon name="close" class="size-4" />
@@ -107,25 +82,16 @@
 		</div>
 	{/if}
 
-	<p class="mb-3 text-sm text-chocolate-500">
-		{customers.length === 1 ? '1 cliente' : `${customers.length} clientes`}
-		{#if customers.length > 0}
-			· los eliminados dejan de aparecer al crear pedidos
-		{/if}
-	</p>
-
 	{#if !loaded}
-		<p class="py-8 text-center text-sm text-chocolate-500">Cargando clientes…</p>
+		<p class="mt-3 text-sm text-chocolate-500">Cargando clientes…</p>
 	{:else if customers.length === 0}
-		<EmptyState
-			description="Los clientes se crean al registrar un pedido. Este listado sirve para retirar los que ya no piden."
-		>
-			No hay clientes
-		</EmptyState>
+		<p class="mt-3 text-sm text-chocolate-500">No hay clientes todavía.</p>
 	{:else}
-		<ul class="flex flex-col gap-2">
+		<ul class="mt-3 flex flex-col gap-2">
 			{#each customers as entry (entry.customer.id)}
-				<li class="surface-card flex items-center justify-between gap-3 p-3.5">
+				<li
+					class="flex items-center justify-between gap-3 rounded-xl border border-cream-300/80 p-3 dark:border-white/10"
+				>
 					<div class="min-w-0 flex-1">
 						<p class="truncate text-sm font-medium text-chocolate-900">{entry.customer.name}</p>
 						<p class="mt-0.5 truncate text-xs text-chocolate-500">
@@ -160,17 +126,30 @@
 			deleting = true;
 			deleteError = null;
 			return async ({ result, update }) => {
-				if (result.type === 'redirect') await sync.sync();
+				if (result.type === 'success') {
+					// The server already removed it; refresh the cache in place so
+					// the order draft above survives.
+					await sync.sync();
+					const name = result.data?.deleted;
+					if (typeof name === 'string') deletedName = name;
+					pendingDelete = null;
+					deleting = false;
+					return;
+				}
 				deleting = false;
 				if (result.type === 'failure') {
-					await update();
-				} else if (result.type === 'error') {
-					deleteError = 'No se pudo eliminar el cliente. Inténtalo de nuevo.';
-					await update();
-				} else {
-					pendingDelete = null;
-					await update();
+					const message = result.data?.error;
+					deleteError =
+						typeof message === 'string'
+							? message
+							: 'No se pudo eliminar el cliente. Inténtalo de nuevo.';
+					return;
 				}
+				if (result.type === 'error') {
+					deleteError = 'No se pudo eliminar el cliente. Inténtalo de nuevo.';
+					return;
+				}
+				await update();
 			};
 		}}
 	>
@@ -184,11 +163,11 @@
 		confirmLabel="Sí, eliminar"
 		confirmForm="delete-customer-form"
 		busy={deleting}
-		error={deleteError ?? form?.error ?? null}
+		error={deleteError}
 		oncancel={() => {
 			if (deleting) return;
 			pendingDelete = null;
 			deleteError = null;
 		}}
 	/>
-</main>
+</details>

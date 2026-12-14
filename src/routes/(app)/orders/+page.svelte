@@ -144,13 +144,6 @@
 				<span>Facturas</span>
 			</a>
 			<a
-				href={resolve('orders/customers')}
-				class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-chocolate-100 px-3.5 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200 dark:bg-cream-200 dark:hover:bg-cream-300"
-			>
-				<Icon name="users" class="size-4" />
-				<span>Clientes</span>
-			</a>
-			<a
 				href={resolve('orders/new')}
 				class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white shadow-sm shadow-brand-600/20 transition-all hover:bg-brand-700 active:scale-[0.98] dark:bg-brand-600 dark:hover:bg-brand-500"
 			>
