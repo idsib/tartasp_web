@@ -82,7 +82,7 @@
 
 <TopBar title="Stock" />
 
-<main class="mx-auto max-w-2xl px-4 py-5 pb-28">
+<main class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl">
 	{#if createdName}
 		<div
 			class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-chocolate-100 px-3.5 py-2.5 text-sm text-chocolate-700 dark:bg-cream-200"

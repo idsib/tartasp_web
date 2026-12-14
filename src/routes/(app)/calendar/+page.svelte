@@ -174,7 +174,7 @@
 
 <TopBar title="Calendario" />
 
-<main class="mx-auto max-w-3xl px-4 py-4 pb-28">
+<main class="mx-auto max-w-3xl px-4 py-4 pb-28 lg:max-w-6xl">
 	<!-- Toolbar estilo Google Calendar --------------------------------------- -->
 	<section class="mb-3 flex flex-col gap-2.5" aria-label="Controles del calendario">
 		<div class="flex flex-wrap items-center justify-between gap-2">
@@ -246,7 +246,7 @@
 				>
 					<span>{chip.label}</span>
 					<span
-						class="py-0.2 rounded-full px-1.5 text-[10px] tabular-nums {activeFilter === chip.id
+						class="py-0.2 rounded-full px-1.5 text-[11px] tabular-nums {activeFilter === chip.id
 							? 'bg-white/20 text-white'
 							: 'bg-cream-200/80 text-chocolate-600 dark:bg-cream-200'}"
 					>
@@ -303,7 +303,7 @@
 								{dateObj.getDate()}
 							</span>
 							{#if dayEvents.length > 0}
-								<span class="text-[10px] font-medium text-chocolate-400 sm:hidden">
+								<span class="text-[11px] font-medium text-chocolate-400 sm:hidden">
 									{dayEvents.length}
 								</span>
 							{/if}
@@ -320,7 +320,7 @@
 							<div class="mt-1 hidden flex-col gap-0.5 sm:flex">
 								{#each dayEvents.slice(0, 2) as event (event.id)}
 									<span
-										class="truncate rounded px-1 py-0.5 text-[10px] leading-tight font-medium {chipTone(
+										class="truncate rounded px-1 py-0.5 text-[11px] leading-tight font-medium {chipTone(
 											event
 										)}"
 									>
@@ -328,7 +328,7 @@
 									</span>
 								{/each}
 								{#if dayEvents.length > 2}
-									<span class="px-1 text-[10px] font-medium text-chocolate-500">
+									<span class="px-1 text-[11px] font-medium text-chocolate-500">
 										+{dayEvents.length - 2} más
 									</span>
 								{/if}
@@ -400,7 +400,7 @@
 								onclick={() => openDayView(dayIso)}
 								class="flex flex-col items-center gap-0.5 py-2 transition-colors hover:bg-cream-200/50 dark:hover:bg-white/6"
 							>
-								<span class="text-[10px] font-semibold text-chocolate-500 uppercase">
+								<span class="text-[11px] font-semibold text-chocolate-500 uppercase">
 									{WEEKDAY_NAMES[index]}
 								</span>
 								<span
@@ -418,7 +418,7 @@
 						class="grid grid-cols-[3rem_repeat(7,minmax(0,1fr))] border-b border-cream-300/80 bg-cream-50/60 dark:border-white/8 dark:bg-cream-100/60"
 					>
 						<div
-							class="flex items-center justify-center p-1 text-[10px] font-medium text-chocolate-400"
+							class="flex items-center justify-center p-1 text-[11px] font-medium text-chocolate-400"
 						>
 							Día
 						</div>
@@ -431,7 +431,7 @@
 									{#if event.kind === 'delivery'}
 										<a
 											href={resolve('/(app)/orders/[id]', { id: event.orderId })}
-											class="truncate rounded px-1.5 py-0.5 text-[10px] font-medium {chipTone(
+											class="truncate rounded px-1.5 py-0.5 text-[11px] font-medium {chipTone(
 												event
 											)}"
 											title={event.title}
@@ -441,7 +441,7 @@
 									{:else if event.kind === 'stock_alert'}
 										<a
 											href={resolve('/(app)/inventory/[id]', { id: event.ingredientId })}
-											class="truncate rounded px-1.5 py-0.5 text-[10px] font-medium {chipTone(
+											class="truncate rounded px-1.5 py-0.5 text-[11px] font-medium {chipTone(
 												event
 											)}"
 											title={event.title}
@@ -451,7 +451,7 @@
 									{:else if event.orderId}
 										<a
 											href={resolve('/(app)/orders/[id]', { id: event.orderId })}
-											class="truncate rounded px-1.5 py-0.5 text-[10px] font-medium {chipTone(
+											class="truncate rounded px-1.5 py-0.5 text-[11px] font-medium {chipTone(
 												event
 											)}"
 											title={event.title}
@@ -460,7 +460,7 @@
 										</a>
 									{:else}
 										<span
-											class="truncate rounded px-1.5 py-0.5 text-[10px] font-medium {chipTone(
+											class="truncate rounded px-1.5 py-0.5 text-[11px] font-medium {chipTone(
 												event
 											)}"
 										>
@@ -472,7 +472,7 @@
 									<button
 										type="button"
 										onclick={() => openDayView(dayIso)}
-										class="text-left text-[10px] font-medium text-chocolate-500"
+										class="text-left text-[11px] font-medium text-chocolate-500"
 									>
 										+{allDay.length - 3}
 									</button>
@@ -487,7 +487,7 @@
 						<div class="select-none">
 							{#each HOURS as hour (hour)}
 								<div
-									class="relative border-b border-cream-200/70 pr-1.5 text-right text-[10px] text-chocolate-400 tabular-nums dark:border-white/6"
+									class="relative border-b border-cream-200/70 pr-1.5 text-right text-[11px] text-chocolate-400 tabular-nums dark:border-white/6"
 									style="height: {HOUR_HEIGHT_PX}px"
 								>
 									<span class="relative -top-2">{String(hour).padStart(2, '0')}:00</span>
@@ -521,7 +521,7 @@
 									{#if event.kind === 'delivery' && event.slot}
 										<a
 											href={resolve('/(app)/orders/[id]', { id: event.orderId })}
-											class="absolute inset-x-0.5 z-10 overflow-hidden rounded-lg border border-brand-500/30 px-1.5 py-1 text-[10px] leading-tight shadow-xs transition-opacity hover:opacity-90 {chipTone(
+											class="absolute inset-x-0.5 z-10 overflow-hidden rounded-lg border border-brand-500/30 px-1.5 py-1 text-[11px] leading-tight shadow-xs transition-opacity hover:opacity-90 {chipTone(
 												event
 											)}"
 											style="top: {slotTopPx(event.slot.startHour)}px; height: {slotHeightPx(
@@ -624,7 +624,7 @@
 								>
 									<div class="flex items-center justify-between gap-2">
 										<p class="truncate text-xs font-bold">{event.title}</p>
-										<span class="shrink-0 font-mono text-[10px] opacity-85">{event.code}</span>
+										<span class="shrink-0 font-mono text-[11px] opacity-85">{event.code}</span>
 									</div>
 									<p class="truncate text-[11px] opacity-90">
 										{event.slotLabel} · {event.subtitle}

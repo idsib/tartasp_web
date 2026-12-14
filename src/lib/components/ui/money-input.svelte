@@ -53,9 +53,9 @@
 			autocomplete="off"
 			bind:value
 			aria-invalid={invalid}
-			class="h-11 w-full rounded-xl border bg-white px-3 pr-9 text-base text-chocolate-900
-			       transition-colors duration-[--duration-fast] outline-none placeholder:text-chocolate-400
-			       focus:ring-2 dark:bg-cream-200/80
+			class="h-11 w-full rounded-xl border bg-white px-3 pr-9 text-base text-chocolate-900 transition-colors
+			       duration-[--duration-fast] outline-none placeholder:text-chocolate-400 focus:ring-2
+			       dark:bg-cream-100
 			       {invalid
 				? 'border-status-danger focus:border-status-danger focus:ring-status-danger/25'
 				: 'border-cream-300 focus:border-brand-500 focus:ring-brand-500/20 dark:border-chocolate-300/70 dark:focus:border-brand-400'}

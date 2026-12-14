@@ -1,10 +1,16 @@
 <script lang="ts">
 	/**
-	 * Floating Liquid Glass bottom dock.
+	 * Floating Liquid Glass tab bar.
 	 *
-	 * The destinations a person actually needs while working, kept to one
-	 * thumb-reachable capsule. Touch targets are 44px+; active state is
-	 * signalled by a frosted glass pill, duotone icon fill, color AND weight.
+	 * One thumb-reachable capsule of frosted glass with a specular rim. The
+	 * active tab sits under a glass "lens" that slides between tabs on a
+	 * spring and stretches while it travels, so the eye follows the move
+	 * instead of seeing a jump. The bar lives in the app layout and is never
+	 * re-mounted on navigation, which is what lets the lens animate.
+	 *
+	 * Touch targets are the full quarter of the bar (60px tall), the active
+	 * state is carried by the lens, icon fill, color and weight together, and
+	 * every animation is dropped under `prefers-reduced-motion`.
 	 */
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -22,61 +28,87 @@
 			href: 'dashboard',
 			label: 'Inicio',
 			icon: 'home',
-			match: (pathname: string) => pathname.startsWith('/dashboard')
+			match: (pathname) => pathname.startsWith('/dashboard')
 		},
 		{
 			href: 'orders',
 			label: 'Pedidos',
 			icon: 'orders',
-			match: (pathname: string) => pathname.startsWith('/orders')
+			// Invoices are opened from Pedidos, so they keep that tab lit.
+			match: (pathname) => pathname.startsWith('/orders') || pathname.startsWith('/invoices')
 		},
 		{
 			href: 'expenses',
 			label: 'Gastos',
 			icon: 'expenses',
-			match: (pathname: string) => pathname.startsWith('/expenses')
+			match: (pathname) => pathname.startsWith('/expenses')
 		},
 		{
 			href: 'calendar',
 			label: 'Calendario',
 			icon: 'calendar',
-			match: (pathname: string) => pathname.startsWith('/calendar')
+			match: (pathname) => pathname.startsWith('/calendar')
 		}
 	];
 
-	const currentPath = $derived(page.url.pathname);
+	const activeIndex = $derived(items.findIndex((item) => item.match(page.url.pathname)));
+
+	// Last tab that was active, so the lens stays put (and fades) on pages
+	// that belong to no tab instead of flying back to the first one.
+	let lensIndex = $state(0);
+	$effect(() => {
+		if (activeIndex >= 0) lensIndex = activeIndex;
+	});
+
+	// The tab under the finger, lit immediately on touch so the bar answers
+	// before the next page has loaded.
+	let pressedIndex = $state<number | null>(null);
 </script>
 
 <div
 	class="pointer-events-none fixed inset-x-0 bottom-0 z-40"
-	style="padding-bottom: max(0.65rem, var(--safe-area-bottom)); padding-left: max(0.75rem, var(--safe-area-left)); padding-right: max(0.75rem, var(--safe-area-right))"
+	style="padding-bottom: max(0.75rem, var(--safe-area-bottom)); padding-left: max(0.75rem, var(--safe-area-left)); padding-right: max(0.75rem, var(--safe-area-right))"
 >
 	<nav
 		aria-label="Navegación principal"
-		class="liquid-glass-dock pointer-events-auto mx-auto max-w-lg rounded-[28px] p-1.5"
+		class="liquid-glass-dock pointer-events-auto mx-auto max-w-md"
 	>
-		<ul class="relative z-10 grid grid-cols-4 gap-1">
-			{#each items as item (item.href)}
-				{@const active = item.match(currentPath)}
-				<li>
+		<div class="liquid-glass-sheen" aria-hidden="true"></div>
+
+		<ul class="relative grid grid-cols-4" style="--lens-index: {lensIndex}">
+			<li
+				class="liquid-glass-lens-track"
+				aria-hidden="true"
+				style="opacity: {activeIndex >= 0 ? 1 : 0}"
+			>
+				{#key lensIndex}
+					<span class="liquid-glass-lens"></span>
+				{/key}
+			</li>
+
+			{#each items as item, index (item.href)}
+				{@const active = index === activeIndex}
+				<li class="relative z-10">
 					<a
 						href={resolve(item.href)}
 						aria-current={active ? 'page' : undefined}
-						class="group relative flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-[22px]
-						       text-[11px] tracking-tight transition-all duration-[--duration-base]
-						       active:scale-95
+						data-pressed={pressedIndex === index ? '' : undefined}
+						onpointerdown={() => (pressedIndex = index)}
+						onpointerup={() => (pressedIndex = null)}
+						onpointerleave={() => (pressedIndex = null)}
+						onpointercancel={() => (pressedIndex = null)}
+						class="liquid-glass-tab group flex h-[60px] flex-col items-center justify-center gap-[3px] rounded-full
+						       text-[11px] leading-none tracking-tight select-none
 						       {active
-							? 'liquid-glass-pill-active text-brand-700 dark:text-brand-300'
-							: 'text-chocolate-600 hover:bg-chocolate-900/5 hover:text-chocolate-900 dark:text-chocolate-500 dark:hover:bg-white/6 dark:hover:text-chocolate-800'}"
+							? 'font-semibold text-brand-700 dark:text-brand-300'
+							: 'font-medium text-chocolate-700 hover:text-chocolate-900 dark:text-chocolate-600 dark:hover:text-chocolate-900'}"
 					>
-						<span
-							class="transition-transform duration-[--duration-base] {active
-								? '-translate-y-0.5 scale-105'
-								: 'opacity-80 group-hover:opacity-100'}"
-						>
-							<Icon name={item.icon} filled={active} class="size-[21px]" />
-						</span>
-						<span class={active ? 'font-semibold' : 'font-medium'}>{item.label}</span>
+						{#key active}
+							<span class="liquid-glass-icon {active ? 'is-active' : ''}">
+								<Icon name={item.icon} filled={active} class="size-6" />
+							</span>
+						{/key}
+						<span>{item.label}</span>
 					</a>
 				</li>
 			{/each}

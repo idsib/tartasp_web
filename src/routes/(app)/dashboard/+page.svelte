@@ -137,7 +137,7 @@
 
 <TopBar title="Inicio" />
 
-<main class="mx-auto max-w-2xl px-4 py-5 pb-28">
+<main class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl">
 	<div class="mb-5 flex items-end justify-between gap-3">
 		<div class="min-w-0">
 			<h2 class="truncate text-lg font-bold tracking-tight text-chocolate-900">
@@ -174,7 +174,7 @@
 		{#if !loaded}
 			<p class="py-6 text-center text-sm text-chocolate-500">Cargando resumen…</p>
 		{:else}
-			<ul class="grid grid-cols-2 gap-3">
+			<ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
 				{#each kpis as kpi (kpi.label)}
 					<li>
 						<a href={resolve(kpi.route)} class="surface-card surface-card-interactive block p-4">
@@ -199,9 +199,7 @@
 
 	{#if loaded && isEmpty}
 		<section aria-label="Primeros pasos">
-			<div
-				class="flex flex-col items-center rounded-[--radius-card] border border-dashed border-cream-300/90 bg-cream-100/55 px-6 py-10 text-center dark:border-white/10 dark:bg-cream-100/60"
-			>
+			<div class="flex flex-col items-center px-6 py-8 text-center">
 				<div
 					class="flex size-16 items-center justify-center rounded-2xl bg-brand-500/10 text-brand-600 ring-1 ring-brand-500/20 dark:bg-brand-400/12 dark:text-brand-300 dark:ring-brand-300/20"
 					aria-hidden="true"

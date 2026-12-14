@@ -153,7 +153,7 @@
 					x={PAD_LEFT - 6}
 					y={PAD_TOP + 4}
 					text-anchor="end"
-					class="fill-chocolate-400 text-[10px] tabular-nums"
+					class="fill-chocolate-400 text-[11px] tabular-nums"
 				>
 					{compactEuro(bounds.maxVal)}
 				</text>
@@ -170,7 +170,7 @@
 					x={PAD_LEFT - 6}
 					y={zeroY + 3}
 					text-anchor="end"
-					class="fill-chocolate-500 text-[10px] font-medium tabular-nums"
+					class="fill-chocolate-500 text-[11px] font-medium tabular-nums"
 				>
 					0 €
 				</text>
@@ -190,7 +190,7 @@
 						x={PAD_LEFT - 6}
 						y={minY + 3}
 						text-anchor="end"
-						class="fill-status-danger text-[10px] tabular-nums"
+						class="fill-status-danger text-[11px] tabular-nums"
 					>
 						{compactEuro(bounds.minVal)}
 					</text>

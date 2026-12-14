@@ -52,7 +52,7 @@
 
 <TopBar title="Facturas" />
 
-<main class="mx-auto max-w-2xl px-4 py-5 pb-28">
+<main class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl">
 	<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
 		<div>
 			<p class="text-sm text-chocolate-500">

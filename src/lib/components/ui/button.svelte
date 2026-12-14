@@ -28,24 +28,23 @@
 	} = $props();
 
 	/**
-	 * Touch targets: `md`/`lg` are >= 44px tall, which is the minimum
-	 * comfortable tap size on a tablet in a busy kitchen.
+	 * Touch targets are at least 44px tall for comfortable use on touch screens.
 	 */
 	const sizes: Record<Size, string> = {
-		sm: 'h-9 px-3 text-sm',
+		sm: 'h-11 px-3 text-sm',
 		md: 'h-11 px-4 text-sm',
 		lg: 'h-12 px-6 text-base'
 	};
 
 	const variants: Record<Variant, string> = {
 		primary:
-			'bg-brand-600 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-700 active:bg-brand-800 dark:bg-brand-600 dark:shadow-brand-500/15 dark:hover:bg-brand-500 dark:active:bg-brand-400',
+			'bg-brand-600 text-white shadow-sm shadow-brand-600/20 hover:bg-brand-700 active:bg-brand-800 dark:bg-brand-600 dark:shadow-brand-500/15 dark:hover:bg-brand-500 dark:active:bg-brand-600',
 		secondary:
-			'bg-chocolate-100 text-chocolate-900 hover:bg-chocolate-200 active:bg-chocolate-300 dark:bg-cream-200 dark:text-chocolate-900 dark:hover:bg-cream-300',
+			'bg-cream-100 text-chocolate-900 hover:bg-cream-200 active:bg-cream-300 dark:bg-cream-200 dark:text-chocolate-900 dark:hover:bg-cream-300',
 		ghost:
 			'bg-transparent text-chocolate-700 hover:bg-chocolate-100 active:bg-chocolate-200 dark:text-chocolate-700 dark:hover:bg-white/8 dark:active:bg-white/12',
 		danger:
-			'bg-status-danger text-white shadow-sm shadow-status-danger/20 hover:opacity-90 active:opacity-80'
+			'bg-status-danger text-white shadow-sm shadow-status-danger/20 hover:opacity-90 active:opacity-80 dark:bg-red-800 dark:hover:bg-red-700'
 	};
 
 	const isDisabled = $derived(disabled || loading);

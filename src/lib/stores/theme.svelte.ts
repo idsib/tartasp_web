@@ -28,6 +28,7 @@ function initialMode(): ThemeMode {
 
 class ThemeState {
 	mode = $state<ThemeMode>(initialMode());
+	private transitionTimer = 0;
 
 	constructor() {
 		if (typeof window !== 'undefined') {
@@ -35,18 +36,27 @@ class ThemeState {
 		}
 	}
 
-	private applyToDocument(mode: ThemeMode): void {
-		window.document.documentElement.classList.toggle('dark', mode === 'dark');
+	private applyToDocument(mode: ThemeMode, animate = false): void {
+		const root = window.document.documentElement;
+		if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			root.classList.add('theme-transition');
+			window.clearTimeout(this.transitionTimer);
+			this.transitionTimer = window.setTimeout(() => {
+				root.classList.remove('theme-transition');
+				this.transitionTimer = 0;
+			}, 180);
+		}
+		root.classList.toggle('dark', mode === 'dark');
 		const meta = window.document.querySelector('meta[name="theme-color"]');
 		if (meta) {
-			meta.setAttribute('content', mode === 'dark' ? '#000000' : '#fcf8f4');
+			meta.setAttribute('content', mode === 'dark' ? '#101314' : '#f8f8f6');
 		}
 	}
 
 	setMode(mode: ThemeMode): void {
 		this.mode = mode;
 		if (typeof window !== 'undefined') {
-			this.applyToDocument(mode);
+			this.applyToDocument(mode, true);
 			try {
 				window.localStorage.setItem(STORAGE_KEY, mode);
 			} catch {

@@ -16,7 +16,7 @@
 	--color-chocolate-700: #46393c;
 	--color-chocolate-600: #635055;
 	--color-chocolate-500: #826b70;
-	--color-chocolate-400: #a89095;
+	--color-chocolate-400: #857176;
 	--color-chocolate-300: #c8b6ba;
 
 	/* Light-mode surface ramps referenced by the UI kit (buttons, hovers). */
@@ -33,10 +33,10 @@
 	--color-strawberry-600: #d92b74;
 	--color-strawberry-700: #b61c5d;
 
-	--color-cream-50: #fcf8f4;
-	--color-cream-100: #f7efe7;
-	--color-cream-200: #efe2d5;
-	--color-cream-300: #e3ceb9;
+	--color-cream-50: #f8f8f6;
+	--color-cream-100: #f2f1ee;
+	--color-cream-200: #e8e6e1;
+	--color-cream-300: #d8d5cf;
 
 	/* ---- Brand (Tartas Paola) ------------------------------------------------ */
 	--color-brand-50: #e6f7f8;
@@ -45,23 +45,23 @@
 	--color-brand-300: #4cc8cf;
 	--color-brand-400: #20ada6;
 	--color-brand-500: #03989e;
-	--color-brand-600: #02848b;
+	--color-brand-600: #027b81;
 	--color-brand-700: #04666d;
 	--color-brand-800: #075055;
 	--color-brand-900: #0a3f46;
 
 	/* Semantic status colors */
-	--color-status-ok: #258e60;
-	--color-status-warn: #cc8a12;
-	--color-status-danger: #cf3d3d;
-	--color-status-info: #2e75b8;
+	--color-status-ok: #1f7a52;
+	--color-status-warn: #875500;
+	--color-status-danger: #bf2d33;
+	--color-status-info: #245f96;
 
 	/* ---- Typography ------------------------------------------------------- */
-	--font-sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+	--font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
 	--font-mono: ui-monospace, 'SF Mono', Menlo, Monaco, monospace;
 
-	/* ---- Radii: softer, friendlier for a bakery --------------------------- */
-	--radius-card: 1.125rem;
+	/* ---- Surface radius ---------------------------------------------------- */
+	--radius-card: 0.875rem;
 
 	/* ---- Motion: short, mobile-friendly ---------------------------------- */
 	--duration-fast: 150ms;
@@ -81,38 +81,37 @@
 	--safe-area-left: env(safe-area-inset-left, 0px);
 	--safe-area-right: env(safe-area-inset-right, 0px);
 
-	--glass-bg: rgba(255, 255, 255, 0.56);
-	--glass-bg-fallback: rgba(255, 255, 255, 0.88);
-	--glass-border: rgba(255, 255, 255, 0.72);
-	--glass-outer-ring: rgba(30, 23, 25, 0.08);
-	--glass-specular: rgba(255, 255, 255, 0.85);
-	--glass-shadow: 0 14px 36px -10px rgba(30, 23, 25, 0.22), 0 4px 12px -4px rgba(30, 23, 25, 0.08);
-	--glass-header-bg: rgba(252, 248, 244, 0.68);
-	--glass-header-border: rgba(227, 206, 185, 0.55);
-	--glass-pill-active-bg: linear-gradient(
-		180deg,
-		rgba(3, 152, 158, 0.16) 0%,
-		rgba(3, 152, 158, 0.09) 100%
-	);
-	--glass-pill-active-ring: rgba(3, 152, 158, 0.28);
+	--glass-bg: rgba(255, 255, 255, 0.58);
+	--glass-bg-fallback: rgba(255, 255, 255, 0.96);
+	--glass-border: rgba(255, 255, 255, 0.55);
+	--glass-outer-ring: rgba(30, 23, 25, 0.07);
+	--glass-shadow: 0 18px 40px -18px rgba(30, 23, 25, 0.34), 0 4px 12px -6px rgba(30, 23, 25, 0.14);
+	--glass-rim-top: rgba(255, 255, 255, 0.95);
+	--glass-rim-bottom: rgba(255, 255, 255, 0.35);
+	--glass-edge-strong: rgba(255, 255, 255, 0.95);
+	--glass-edge-soft: rgba(255, 255, 255, 0.5);
+	--glass-sheen: rgba(255, 255, 255, 0.55);
+	--glass-sheen-soft: rgba(255, 255, 255, 0.28);
+	--glass-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(226, 244, 244, 0.78));
+	--glass-lens-rim: rgba(255, 255, 255, 1);
+	--glass-lens-shade: rgba(30, 23, 25, 0.1);
+	--glass-lens-ring: rgba(3, 152, 158, 0.26);
+	--glass-lens-shadow: rgba(30, 23, 25, 0.22);
+	--glass-header-bg: rgba(252, 252, 250, 0.84);
+	--glass-header-border: rgba(215, 216, 212, 0.58);
 
 	/* `color-scheme` lets native inputs (date pickers, scrollbars) follow. */
 	color-scheme: light;
 }
 
-/*
- * Dark theme (Tartas Paola — pure OLED black & luminous glass edition).
- *
- * True #000000 OLED canvas with crisp neutral surfaces, hairline borders,
- * high-contrast neutral text, and luminous teal accents.
- */
+/* Dark surfaces use layered charcoal rather than pure black. */
 .dark {
 	color-scheme: dark;
 
-	--color-cream-50: #000000;
-	--color-cream-100: #0a0a0b;
-	--color-cream-200: #141416;
-	--color-cream-300: #242428;
+	--color-cream-50: #101314;
+	--color-cream-100: #171b1c;
+	--color-cream-200: #222829;
+	--color-cream-300: #343b3c;
 
 	--color-chocolate-950: #000000;
 	--color-chocolate-900: #fafafa;
@@ -120,43 +119,47 @@
 	--color-chocolate-700: #c4c4cc;
 	--color-chocolate-600: #a1a1aa;
 	--color-chocolate-500: #82828c;
-	--color-chocolate-400: #63636e;
+	--color-chocolate-400: #95959e;
 	--color-chocolate-300: #323238;
-	--color-chocolate-200: #1c1c20;
-	--color-chocolate-100: #141416;
-	--color-chocolate-50: #0a0a0b;
+	--color-chocolate-200: #222829;
+	--color-chocolate-100: #171b1c;
+	--color-chocolate-50: #101314;
 
 	--color-brand-50: #072226;
 	--color-brand-100: #0b343a;
 	--color-brand-200: #104e56;
 	--color-brand-300: #2dd4db;
 	--color-brand-400: #1fbcc3;
-	--color-brand-500: #0fa3aa;
-	--color-brand-600: #0b8a91;
-	--color-brand-700: #086f75;
+	--color-brand-500: #0b8288;
+	--color-brand-600: #086f75;
+	--color-brand-700: #07585e;
 	--color-brand-800: #06575c;
 	--color-brand-900: #043e42;
 
-	/* Luminous status hues read crisply on pure OLED black. */
+	/* Status colors remain distinct against layered dark surfaces. */
 	--color-status-ok: #3cd08d;
 	--color-status-warn: #f4b644;
 	--color-status-danger: #f06d6d;
 	--color-status-info: #64a8eb;
 
-	--glass-bg: rgba(10, 10, 12, 0.72);
-	--glass-bg-fallback: rgba(10, 10, 12, 0.94);
-	--glass-border: rgba(255, 255, 255, 0.12);
-	--glass-outer-ring: rgba(0, 0, 0, 0.8);
-	--glass-specular: rgba(255, 255, 255, 0.14);
-	--glass-shadow: 0 18px 42px -10px rgba(0, 0, 0, 0.9), 0 6px 16px -4px rgba(0, 0, 0, 0.7);
-	--glass-header-bg: rgba(0, 0, 0, 0.75);
+	--glass-bg: rgba(28, 33, 35, 0.56);
+	--glass-bg-fallback: rgba(23, 27, 28, 0.97);
+	--glass-border: rgba(255, 255, 255, 0.1);
+	--glass-outer-ring: rgba(0, 0, 0, 0.35);
+	--glass-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7), 0 4px 12px -6px rgba(0, 0, 0, 0.4);
+	--glass-rim-top: rgba(255, 255, 255, 0.2);
+	--glass-rim-bottom: rgba(255, 255, 255, 0.05);
+	--glass-edge-strong: rgba(255, 255, 255, 0.32);
+	--glass-edge-soft: rgba(255, 255, 255, 0.1);
+	--glass-sheen: rgba(255, 255, 255, 0.1);
+	--glass-sheen-soft: rgba(255, 255, 255, 0.05);
+	--glass-lens-bg: rgba(255, 255, 255, 0.13);
+	--glass-lens-rim: rgba(255, 255, 255, 0.28);
+	--glass-lens-shade: rgba(0, 0, 0, 0.25);
+	--glass-lens-ring: rgba(45, 212, 219, 0.28);
+	--glass-lens-shadow: rgba(0, 0, 0, 0.5);
+	--glass-header-bg: rgba(16, 19, 20, 0.88);
 	--glass-header-border: rgba(255, 255, 255, 0.09);
-	--glass-pill-active-bg: linear-gradient(
-		180deg,
-		rgba(45, 212, 219, 0.22) 0%,
-		rgba(15, 163, 170, 0.12) 100%
-	);
-	--glass-pill-active-ring: rgba(45, 212, 219, 0.34);
 }
 
 html {
@@ -167,117 +170,196 @@ html {
 }
 
 body {
+	min-width: 320px;
 	background-color: var(--color-cream-50);
-	background-image:
-		radial-gradient(60rem 28rem at 12% -6%, rgba(3, 152, 158, 0.09), transparent 65%),
-		radial-gradient(48rem 24rem at 92% 4%, rgba(234, 76, 144, 0.06), transparent 60%);
-	background-attachment: fixed;
 	color: var(--color-chocolate-900);
 	/* Long operations in the kitchen: allow text selection, kill tap highlight. */
 	-webkit-tap-highlight-color: transparent;
 	overscroll-behavior-y: none;
 }
 
-.dark body {
-	background-image: none;
-}
-
 /*
- * Liquid Glass optical surfaces.
+ * Liquid Glass is reserved for the functional navigation layer.
  *
- * Combines heavy backdrop blur + saturation boost, a translucent base,
- * specular top-edge refraction, and a subtle perimeter rim so underlying
- * content appears to refract smoothly beneath the floating bar.
+ * The tab bar is a floating capsule: a strongly blurred, saturated backdrop
+ * (what makes content read as "seen through glass"), a bright specular rim
+ * on the top edge, a soft inner shade at the bottom, and a moving sheen. The
+ * active tab sits under a smaller glass lens that slides on a spring.
  */
 .liquid-glass-dock {
+	--dock-radius: 2.25rem;
+	--lens-spring: cubic-bezier(0.32, 1.45, 0.52, 1);
 	position: relative;
+	isolation: isolate;
+	padding: 0.3125rem;
+	border-radius: var(--dock-radius);
 	background: var(--glass-bg-fallback);
-	border: 1px solid var(--glass-border);
 	box-shadow:
-		inset 0 1.5px 1px var(--glass-specular),
-		inset 0 -1px 1px rgba(0, 0, 0, 0.06),
-		0 0 0 1px var(--glass-outer-ring),
+		inset 0 1px 0 var(--glass-rim-top),
+		inset 0 -1px 0 var(--glass-rim-bottom),
+		inset 0 0 0 0.5px var(--glass-border),
+		0 0 0 0.5px var(--glass-outer-ring),
 		var(--glass-shadow);
 }
 
+/* Edge light: a gradient hairline brighter at the top-left, like a lit rim. */
+.liquid-glass-dock::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 20;
+	border-radius: inherit;
+	padding: 1px;
+	background: linear-gradient(
+		150deg,
+		var(--glass-edge-strong) 0%,
+		transparent 38%,
+		transparent 62%,
+		var(--glass-edge-soft) 100%
+	);
+	-webkit-mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask:
+		linear-gradient(#000 0 0) content-box exclude,
+		linear-gradient(#000 0 0);
+	pointer-events: none;
+}
+
+/* Specular sheen across the upper half of the glass. */
+.liquid-glass-sheen {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background:
+		radial-gradient(120% 90% at 20% -30%, var(--glass-sheen) 0%, transparent 55%),
+		linear-gradient(180deg, var(--glass-sheen-soft) 0%, transparent 45%);
+	pointer-events: none;
+}
+
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+	.liquid-glass-header {
+		-webkit-backdrop-filter: blur(18px) saturate(150%);
+		backdrop-filter: blur(18px) saturate(150%);
+	}
+
 	.liquid-glass-dock {
 		background: var(--glass-bg);
-		-webkit-backdrop-filter: blur(26px) saturate(190%);
-		backdrop-filter: blur(26px) saturate(190%);
+		-webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.04);
+		backdrop-filter: blur(22px) saturate(185%) brightness(1.04);
 	}
 }
 
-.liquid-glass-dock::before {
-	content: '';
-	pointer-events: none;
+/* Track spans one tab and slides; the lens inside it stretches in flight. */
+.liquid-glass-lens-track {
 	position: absolute;
-	inset: 1px;
-	border-radius: inherit;
-	background: linear-gradient(
-		180deg,
-		rgba(255, 255, 255, 0.36) 0%,
-		rgba(255, 255, 255, 0.06) 38%,
-		transparent 65%
-	);
-	opacity: 0.75;
+	inset-block: 0;
+	left: 0;
+	width: 25%;
+	z-index: 0;
+	transform: translate3d(calc(var(--lens-index, 0) * 100%), 0, 0);
+	transition:
+		transform 560ms var(--lens-spring),
+		opacity var(--duration-base) ease;
+	will-change: transform;
+	pointer-events: none;
 }
 
-.dark .liquid-glass-dock::before {
-	background: linear-gradient(
-		180deg,
-		rgba(255, 255, 255, 0.1) 0%,
-		rgba(255, 255, 255, 0.02) 42%,
-		transparent 70%
-	);
-	opacity: 0.9;
-}
-
-.liquid-glass-pill-active {
-	background: var(--glass-pill-active-bg);
+.liquid-glass-lens {
+	position: absolute;
+	inset: 0;
+	border-radius: 9999px;
+	background: var(--glass-lens-bg);
 	box-shadow:
-		inset 0 1px 0 var(--glass-specular),
-		0 0 0 1px var(--glass-pill-active-ring),
-		0 4px 12px -4px rgba(3, 152, 158, 0.25);
+		inset 0 1px 0 var(--glass-lens-rim),
+		inset 0 -1px 1px var(--glass-lens-shade),
+		inset 0 0 0 0.5px var(--glass-lens-ring),
+		0 4px 14px -6px var(--glass-lens-shadow);
+	animation: liquid-lens-stretch 560ms var(--lens-spring);
+}
+
+@keyframes liquid-lens-stretch {
+	0% {
+		transform: scale(1.18, 0.86);
+	}
+	45% {
+		transform: scale(0.94, 1.06);
+	}
+	100% {
+		transform: scale(1, 1);
+	}
+}
+
+.liquid-glass-tab {
+	position: relative;
+	-webkit-touch-callout: none;
+	transition:
+		transform 420ms var(--lens-spring),
+		color var(--duration-base) ease;
+}
+
+/* Press: the tab sinks into the glass, then springs back on release. */
+.liquid-glass-tab[data-pressed],
+.liquid-glass-tab:active {
+	transform: scale(0.9);
+	transition-duration: 120ms, var(--duration-base);
+}
+
+.liquid-glass-icon {
+	display: inline-flex;
+}
+
+.liquid-glass-icon.is-active {
+	animation: liquid-icon-pop 520ms var(--lens-spring);
+}
+
+@keyframes liquid-icon-pop {
+	0% {
+		transform: scale(0.78) translateY(2px);
+	}
+	55% {
+		transform: scale(1.12) translateY(-1px);
+	}
+	100% {
+		transform: scale(1) translateY(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.liquid-glass-lens-track,
+	.liquid-glass-tab {
+		transition: none;
+	}
+
+	.liquid-glass-lens,
+	.liquid-glass-icon.is-active {
+		animation: none;
+	}
 }
 
 .liquid-glass-header {
 	background: var(--glass-header-bg);
 	border-bottom: 1px solid var(--glass-header-border);
-	box-shadow:
-		inset 0 -1px 0 rgba(255, 255, 255, 0.35),
-		0 8px 28px -18px rgba(30, 23, 25, 0.28);
-	-webkit-backdrop-filter: blur(22px) saturate(175%);
-	backdrop-filter: blur(22px) saturate(175%);
+	box-shadow: 0 2px 12px -10px rgba(30, 23, 25, 0.24);
 }
 
-.dark .liquid-glass-header {
-	box-shadow:
-		inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-		0 10px 30px -14px rgba(0, 0, 0, 0.85);
-}
-
-/* Elevated card polish across light and dark modes. */
+/* Content surfaces stay opaque and quiet; only navigation uses glass. */
 .surface-card {
 	border-radius: var(--radius-card);
-	border: 1px solid var(--color-cream-300);
+	border: 1px solid var(--color-cream-200);
 	background-color: #ffffff;
-	box-shadow:
-		0 1px 2px rgba(30, 23, 25, 0.04),
-		0 6px 18px -10px rgba(30, 23, 25, 0.12);
+	box-shadow: 0 1px 3px rgba(30, 23, 25, 0.05);
 }
 
 .dark .surface-card {
 	background-color: var(--color-cream-100);
-	border-color: rgba(255, 255, 255, 0.1);
-	box-shadow:
-		inset 0 1px 0 rgba(255, 255, 255, 0.04),
-		0 10px 26px -14px rgba(0, 0, 0, 0.85);
+	border-color: rgba(255, 255, 255, 0.09);
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 .surface-card-interactive {
 	transition:
-		transform var(--duration-fast) ease,
 		background-color var(--duration-fast) ease,
 		border-color var(--duration-fast) ease,
 		box-shadow var(--duration-fast) ease;
@@ -285,22 +367,52 @@ body {
 
 .surface-card-interactive:hover {
 	background-color: var(--color-cream-50);
-	border-color: var(--color-brand-200);
-	box-shadow:
-		0 2px 6px rgba(30, 23, 25, 0.06),
-		0 10px 22px -12px rgba(3, 152, 158, 0.18);
+	border-color: var(--color-cream-300);
+	box-shadow: 0 2px 8px rgba(30, 23, 25, 0.07);
 }
 
 .dark .surface-card-interactive:hover {
 	background-color: var(--color-cream-200);
-	border-color: rgba(45, 212, 219, 0.32);
-	box-shadow:
-		inset 0 1px 0 rgba(255, 255, 255, 0.07),
-		0 12px 28px -14px rgba(0, 0, 0, 0.95);
+	border-color: rgba(255, 255, 255, 0.16);
 }
 
-.surface-card-interactive:active {
-	transform: scale(0.992);
+:where(a, button, input, select, textarea, summary):focus-visible {
+	outline: 2px solid var(--color-brand-600);
+	outline-offset: 3px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	.liquid-glass-dock,
+	.liquid-glass-header {
+		background: var(--glass-bg-fallback);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+
+@media (prefers-contrast: more) {
+	.surface-card {
+		border-color: var(--color-chocolate-500);
+	}
+
+	.liquid-glass-header {
+		border-color: currentColor;
+	}
+
+	.liquid-glass-dock {
+		outline: 1.5px solid currentColor;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.theme-transition,
+	.theme-transition *,
+	.theme-transition *::before,
+	.theme-transition *::after {
+		transition-property: color, background-color, border-color, fill, stroke, box-shadow !important;
+		transition-duration: 180ms !important;
+		transition-timing-function: ease !important;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

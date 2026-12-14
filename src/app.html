@@ -4,7 +4,7 @@
 		<meta charset="utf-8" />
 		<!-- viewport-fit=cover: respect notches and the iOS gesture bar. -->
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<meta name="theme-color" content="#fcf8f4" />
+		<meta name="theme-color" content="#f8f8f6" />
 		<meta name="color-scheme" content="light dark" />
 		<script>
 			// Apply the persisted color scheme before first paint (no flash of
@@ -18,7 +18,7 @@
 				document.documentElement.classList.toggle('dark', mode === 'dark');
 				var themeMeta = document.querySelector('meta[name="theme-color"]');
 				if (themeMeta) {
-					themeMeta.setAttribute('content', mode === 'dark' ? '#000000' : '#fcf8f4');
+					themeMeta.setAttribute('content', mode === 'dark' ? '#101314' : '#f8f8f6');
 				}
 			} catch (e) {}
 		</script>

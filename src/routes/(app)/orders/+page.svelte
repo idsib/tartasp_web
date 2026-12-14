@@ -79,7 +79,7 @@
 
 <TopBar title="Pedidos" />
 
-<main class="mx-auto max-w-2xl px-4 py-5 pb-28">
+<main class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl">
 	{#if createdCode}
 		<div
 			class="mb-4 flex items-center justify-between gap-3 rounded-xl bg-status-ok/14 px-3.5 py-2.5 text-sm text-status-ok ring-1 ring-status-ok/25 ring-inset"
