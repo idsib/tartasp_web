@@ -11,7 +11,7 @@
 	import Icon, { type IconName } from '#lib/components/ui/icon.svelte';
 
 	type NavItem = {
-		href: 'dashboard' | 'orders' | 'inventory' | 'calendar';
+		href: 'dashboard' | 'orders' | 'expenses' | 'calendar';
 		label: string;
 		icon: IconName;
 		match: (pathname: string) => boolean;
@@ -31,10 +31,10 @@
 			match: (pathname: string) => pathname.startsWith('/orders')
 		},
 		{
-			href: 'inventory',
-			label: 'Stock',
-			icon: 'inventory',
-			match: (pathname: string) => pathname.startsWith('/inventory')
+			href: 'expenses',
+			label: 'Gastos',
+			icon: 'expenses',
+			match: (pathname: string) => pathname.startsWith('/expenses')
 		},
 		{
 			href: 'calendar',

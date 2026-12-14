@@ -347,6 +347,7 @@ export type Database = {
 					paid_at: string;
 					reference: string | null;
 					recorded_by: string | null;
+					deleted_at: string | null;
 					created_at: string;
 					updated_at: string;
 				};
@@ -542,6 +543,21 @@ export type Database = {
 				};
 				Insert: Loose<Database['public']['Tables']['app_settings']['Row']>;
 				Update: Loose<Database['public']['Tables']['app_settings']['Row']>;
+				Relationships: [];
+			};
+			expenses: {
+				Row: {
+					id: string;
+					supplier_name: string;
+					amount: number;
+					purchased_at: string;
+					created_by: string | null;
+					deleted_at: string | null;
+					created_at: string;
+					updated_at: string;
+				};
+				Insert: Loose<Database['public']['Tables']['expenses']['Row']>;
+				Update: Loose<Database['public']['Tables']['expenses']['Row']>;
 				Relationships: [];
 			};
 		};

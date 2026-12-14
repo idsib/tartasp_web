@@ -9,6 +9,7 @@ import type { Product, Recipe, RecipeLine, Category } from '#lib/domain/catalog/
 import type { Customer, Order, OrderLine, Payment } from '#lib/domain/orders/order.js';
 import type { ProductionOrder, ProductionStep } from '#lib/domain/production/production.js';
 import type { Staff, WorkLog, Absence } from '#lib/domain/workers/staff.js';
+import type { Expense } from '#lib/domain/expenses/expense.js';
 import type { Warehouses } from '#lib/client/db/schema.js';
 
 /**
@@ -69,7 +70,8 @@ export const SYNCED_TABLES = [
 	'production_steps',
 	'staff',
 	'work_logs',
-	'absences'
+	'absences',
+	'expenses'
 ] as const;
 
 export type SyncedTableName = (typeof SYNCED_TABLES)[number];
@@ -102,6 +104,7 @@ class TartasPaolaDatabase extends Dexie {
 	staff!: EntityTable<Staff, 'id'>;
 	work_logs!: EntityTable<WorkLog, 'id'>;
 	absences!: EntityTable<Absence, 'id'>;
+	expenses!: EntityTable<Expense, 'id'>;
 
 	sync_queue!: EntityTable<OutboxEntry, 'id'>;
 	sync_cursor!: EntityTable<SyncCursor, 'id'>;
@@ -134,6 +137,14 @@ class TartasPaolaDatabase extends Dexie {
 			sync_queue: '++id, entity_id, table, status, createdAt',
 			// Single row, keyed by a constant id.
 			sync_cursor: 'id'
+		});
+
+		this.version(2).stores({
+			expenses: 'id, purchased_at, supplier_name, deleted_at'
+		});
+
+		this.version(3).stores({
+			sync_queue: '++id, entityId, table, status, createdAt'
 		});
 	}
 }

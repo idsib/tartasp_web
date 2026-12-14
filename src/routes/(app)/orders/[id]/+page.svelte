@@ -6,38 +6,28 @@
 	import Card from '#lib/components/ui/card.svelte';
 	import Button from '#lib/components/ui/button.svelte';
 	import Icon from '#lib/components/ui/icon.svelte';
-	import Input from '#lib/components/ui/input.svelte';
 	import Select from '#lib/components/ui/select.svelte';
-	import MoneyInput from '#lib/components/ui/money-input.svelte';
 	import ConfirmDialog from '#lib/components/ui/confirm-dialog.svelte';
-	import OrderStatus from '#lib/components/orders/order-status.svelte';
-	import {
-		ORDER_STATUS_ACTION,
-		CHANNEL_LABEL,
-		PAYMENT_METHOD_LABEL
-	} from '#lib/components/orders/labels.js';
+	import OrderPaymentStatus from '#lib/components/orders/order-payment-status.svelte';
+	import { CHANNEL_LABEL, PAYMENT_METHOD_LABEL } from '#lib/components/orders/labels.js';
 	import {
 		watchOrderDetail,
 		recordPayment,
-		changeOrderStatus,
+		revokeOrderPayments,
 		type OrderDetailResult
 	} from '#lib/client/orders/repository.js';
 	import { sync } from '#lib/stores/sync.svelte.js';
-	import { formatMoney, parseAmountToCents, centsToInput } from '#lib/core/money.js';
+	import { formatMoney } from '#lib/core/money.js';
 	import { formatDateLabel, formatTimestamp, relativeDayLabel } from '#lib/core/dates.js';
-	import {
-		nextStatuses,
-		type OrderStatus as OrderStatusValue,
-		type PaymentMethod
-	} from '#lib/domain/orders/order.js';
+	import type { PaymentMethod } from '#lib/domain/orders/order.js';
 	import type { PageProps } from './$types';
 
 	/**
 	 * Order detail.
 	 *
-	 * Everything is read from Dexie. The two mutations offered here (advance the
-	 * status, record a payment) are queued in the outbox and reach Supabase on
-	 * their own, so the screen works with no signal.
+	 * Everything is read from Dexie. The two mutations offered here (record or
+	 * revoke a collection) are queued in the outbox and reach Supabase on their
+	 * own, so the screen works with no signal.
 	 */
 
 	let { data, form }: PageProps = $props();
@@ -51,14 +41,10 @@
 	/** Deleting is a permissioned operation; the server checks it too. */
 	const canDelete = $derived(data.user.permissions.includes('orders.cancel'));
 
-	let amount = $state('');
 	let method = $state('cash');
-	let reference = $state('');
 	let paymentError = $state<string | null>(null);
-	let savingPayment = $state(false);
-	let statusBusy = $state(false);
-	let statusError = $state<string | null>(null);
-	let confirmingCancel = $state(false);
+	let paymentBusy = $state(false);
+	let confirmingUnpaid = $state(false);
 	let confirmingDelete = $state(false);
 	let deleting = $state(false);
 	let deleteError = $state<string | null>(null);
@@ -88,80 +74,49 @@
 	const paidTotal = $derived.by(() => {
 		if (!detail) return 0;
 		if (detail.payments.length === 0) return detail.order.paid_total;
-		return detail.payments.reduce((sum, payment) => sum + payment.amount, 0);
+		return detail.payments
+			.filter((payment) => !payment.deleted_at)
+			.reduce((sum, payment) => sum + payment.amount, 0);
 	});
 
 	const pending = $derived(detail ? detail.order.total - paidTotal : 0);
-	const amountCents = $derived(parseAmountToCents(amount));
-	const canSubmitPayment = $derived(amountCents !== null && amountCents > 0 && pending > 0);
+	const livePayments = $derived(detail?.payments.filter((payment) => !payment.deleted_at) ?? []);
 
-	/**
-	 * Default the amount to what is still owed.
-	 *
-	 * The effect only reads `pending`, never `amount`, so typing a partial
-	 * payment is not overwritten. When a payment lands (or the order total
-	 * changes) the default follows the new pending figure.
-	 */
-	$effect(() => {
-		if (pending > 0) amount = centsToInput(pending);
-	});
+	/** Marking paid records the outstanding balance as a collection. */
+	async function markPaid() {
+		if (!detail || pending <= 0) return;
 
-	async function addPayment(event: SubmitEvent) {
-		event.preventDefault();
-		if (!detail) return;
-
-		const cents = parseAmountToCents(amount);
-		if (cents === null || cents <= 0) {
-			paymentError = 'Escribe un importe mayor que 0.';
-			return;
-		}
-		if (cents > pending && pending > 0) {
-			paymentError = `El importe supera lo pendiente (${formatMoney(pending)}).`;
-			return;
-		}
-
+		paymentBusy = true;
 		paymentError = null;
-		savingPayment = true;
 		try {
 			await recordPayment({
 				orderId: detail.order.id,
-				amount: cents,
+				amount: pending,
 				method: method as PaymentMethod,
-				reference,
 				recordedBy: data.user.id
 			});
-			amount = '';
-			reference = '';
 			void sync.sync();
 		} catch (error) {
-			paymentError = error instanceof Error ? error.message : 'No se pudo registrar el cobro.';
+			paymentError = error instanceof Error ? error.message : 'No se pudo marcar como cobrado.';
 		} finally {
-			savingPayment = false;
+			paymentBusy = false;
 		}
 	}
 
-	async function applyStatus(status: OrderStatusValue) {
+	async function markUnpaid() {
 		if (!detail) return;
-		statusBusy = true;
-		statusError = null;
+
+		paymentBusy = true;
+		paymentError = null;
 		try {
-			await changeOrderStatus(detail.order, status);
+			await revokeOrderPayments(detail.order.id);
+			confirmingUnpaid = false;
 			void sync.sync();
 		} catch (error) {
-			statusError =
-				error instanceof Error ? error.message : 'No se pudo cambiar el estado del pedido.';
+			paymentError = error instanceof Error ? error.message : 'No se pudo marcar como no cobrado.';
 		} finally {
-			statusBusy = false;
+			paymentBusy = false;
 		}
-	}
-
-	function advance(status: OrderStatusValue) {
-		// Cancelling is irreversible: ask in-page instead of window.confirm.
-		if (status === 'cancelled') {
-			confirmingCancel = true;
-			return;
-		}
-		void applyStatus(status);
 	}
 </script>
 
@@ -221,7 +176,7 @@
 						<span>Editar</span>
 					</a>
 				{/if}
-				<OrderStatus status={order.status} />
+				<OrderPaymentStatus paid={pending <= 0} />
 			</div>
 		</div>
 
@@ -329,9 +284,9 @@
 				</p>
 			</div>
 
-			{#if detail.payments.length > 0}
+			{#if livePayments.length > 0}
 				<ul class="divide-y divide-cream-300 dark:divide-white/8">
-					{#each detail.payments as payment (payment.id)}
+					{#each livePayments as payment (payment.id)}
 						<li class="flex items-start justify-between gap-3 py-2">
 							<div>
 								<p class="text-sm font-medium text-chocolate-900">
@@ -354,72 +309,40 @@
 				<p class="text-xs text-chocolate-500">Todavía no se ha cobrado nada.</p>
 			{/if}
 
-			{#if order.status !== 'cancelled' && pending > 0}
-				<form class="mt-3 border-t border-cream-300 pt-3 dark:border-white/8" onsubmit={addPayment}>
-					<p class="mb-2 text-xs font-medium text-chocolate-500">Registrar un cobro</p>
-					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-						<MoneyInput
-							label="Importe a cobrar"
-							bind:value={amount}
-							hint="Ya viene el pendiente; cámbialo solo si cobras otra cantidad."
-						/>
+			<div
+				class="mt-3 flex flex-wrap items-end gap-2 border-t border-cream-300 pt-3 dark:border-white/8"
+			>
+				{#if pending > 0}
+					<div class="min-w-40 flex-1">
 						<Select label="Método" bind:value={method}>
 							{#each PAYMENT_METHODS as [value, label] (value)}
 								<option {value}>{label}</option>
 							{/each}
 						</Select>
-						<div class="sm:col-span-2">
-							<Input
-								label="Referencia"
-								bind:value={reference}
-								placeholder="Nº de transferencia, ticket…"
-								hint="Opcional"
-							/>
-						</div>
 					</div>
+					<Button onclick={markPaid} loading={paymentBusy}>
+						<Icon name="wallet" class="size-4" />
+						<span>Marcar cobrado</span>
+					</Button>
+				{/if}
+				{#if livePayments.length > 0}
+					<Button
+						variant="secondary"
+						disabled={paymentBusy}
+						onclick={() => {
+							paymentError = null;
+							confirmingUnpaid = true;
+						}}
+					>
+						<span>Marcar no cobrado</span>
+					</Button>
+				{/if}
+			</div>
 
-					{#if paymentError}
-						<p class="mt-2 text-xs text-status-danger" role="alert">{paymentError}</p>
-					{/if}
-
-					<div class="mt-3">
-						<Button type="submit" loading={savingPayment} disabled={!canSubmitPayment}>
-							{amountCents && amountCents > 0
-								? `Añadir cobro de ${formatMoney(amountCents)}`
-								: 'Añadir cobro'}
-						</Button>
-					</div>
-				</form>
+			{#if paymentError}
+				<p class="mt-2 text-xs text-status-danger" role="alert">{paymentError}</p>
 			{/if}
 		</Card>
-
-		<!-- Acciones ------------------------------------------------------------- -->
-		{#if nextStatuses(order.status).length > 0}
-			<Card class="p-4">
-				<h2 class="mb-2 text-sm font-semibold text-chocolate-900">Acciones</h2>
-				<div class="flex flex-wrap gap-2">
-					{#each nextStatuses(order.status) as status (status)}
-						<Button
-							variant={status === 'cancelled'
-								? 'ghost'
-								: status === 'delivered'
-									? 'primary'
-									: 'secondary'}
-							disabled={statusBusy}
-							onclick={() => advance(status)}
-						>
-							{ORDER_STATUS_ACTION[status]}
-						</Button>
-					{/each}
-				</div>
-				<p class="mt-2 text-[11px] text-chocolate-400">
-					Los cambios de estado se guardan en el dispositivo y se sincronizan solos.
-				</p>
-				{#if statusError}
-					<p class="mt-2 text-xs text-status-danger" role="alert">{statusError}</p>
-				{/if}
-			</Card>
-		{/if}
 
 		<!-- Eliminar ------------------------------------------------------------- -->
 		{#if canDelete}
@@ -488,18 +411,17 @@
 
 	{#if detail}
 		<ConfirmDialog
-			open={confirmingCancel}
-			title="¿Cancelar este pedido?"
-			description="Quedará cancelado y no se podrá editar ni volver a cambiar de estado."
-			confirmLabel="Sí, cancelar"
-			busy={statusBusy}
-			onconfirm={() => {
-				confirmingCancel = false;
-				void applyStatus('cancelled');
-			}}
+			open={confirmingUnpaid}
+			title="¿Marcar como no cobrado?"
+			description="Se anularán los cobros registrados de este pedido y volverá a aparecer como pendiente de cobro. El historial se conserva en la auditoría."
+			confirmLabel="Sí, anular cobros"
+			busy={paymentBusy}
+			error={paymentError}
+			onconfirm={markUnpaid}
 			oncancel={() => {
-				if (statusBusy) return;
-				confirmingCancel = false;
+				if (paymentBusy) return;
+				confirmingUnpaid = false;
+				paymentError = null;
 			}}
 		/>
 	{/if}

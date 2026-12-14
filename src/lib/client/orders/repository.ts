@@ -83,6 +83,8 @@ export type PaymentRow = {
 	paid_at: string;
 	reference: string | null;
 	recorded_by: string | null;
+	/** Soft delete: anulled collection, kept for the audit trail. */
+	deleted_at: string | null;
 	created_at: string;
 	updated_at: string;
 };
@@ -164,7 +166,7 @@ export function watchOrdersOverview() {
 		const reference = today();
 
 		return orders
-			.filter((order) => !order.deleted_at)
+			.filter((order) => !order.deleted_at && order.status !== 'cancelled')
 			.map<OrderOverview>((order) => ({
 				order,
 				customer: byId.get(order.customer_id) ?? null,
@@ -267,6 +269,7 @@ export async function recordPayment(input: {
 		paid_at: now,
 		reference: input.reference?.trim() || null,
 		recorded_by: input.recordedBy,
+		deleted_at: null,
 		created_at: now,
 		updated_at: now
 	};
@@ -277,29 +280,39 @@ export async function recordPayment(input: {
 }
 
 /**
- * Move an order to another status.
+ * Revoke every live collection of an order (soft delete).
  *
- * The payload carries every required column (not just `status`) because the
- * outbox replays writes as upserts: a partial insert would violate NOT NULL.
- * Computed columns (subtotal, tax_total, total, paid_total) are deliberately
- * left out — they belong to the server triggers.
+ * The rows stay for the audit trail and the change syncs to every device, so
+ * the order falls back to unpaid everywhere.
  */
-export async function changeOrderStatus(order: OrderRow, status: OrderStatus): Promise<void> {
-	await ordersTable.update(order.id, { status, updated_at: new Date().toISOString() });
-	await enqueue({
-		entityId: order.id,
-		table: 'orders',
-		op: 'update',
-		payload: {
-			code: order.code,
-			customer_id: order.customer_id,
-			status,
-			channel: order.channel,
-			delivery_date: order.delivery_date,
-			delivery_slot: order.delivery_slot,
-			delivery_address: order.delivery_address,
-			notes: order.notes,
-			created_by: order.created_by
+export async function revokeOrderPayments(orderId: string): Promise<void> {
+	const rows = await paymentsTable.where('order_id').equals(orderId).toArray();
+	const now = new Date().toISOString();
+
+	for (const row of rows) {
+		if (row.deleted_at) continue;
+		await paymentsTable.update(row.id, { deleted_at: now, updated_at: now });
+
+		// A failed insert can be replayed after this update and recreate the row
+		// live, so the soft delete also rides inside that insert when it is queued.
+		const pendingInsert = await db.sync_queue
+			.where('entityId')
+			.equals(row.id)
+			.and(
+				(entry) => entry.table === 'payments' && entry.op === 'insert' && entry.status !== 'done'
+			)
+			.first();
+		if (pendingInsert?.id !== undefined) {
+			await db.sync_queue.update(pendingInsert.id, {
+				payload: { ...pendingInsert.payload, deleted_at: now }
+			});
 		}
-	});
+
+		await enqueue({
+			entityId: row.id,
+			table: 'payments',
+			op: 'update',
+			payload: { deleted_at: now }
+		});
+	}
 }

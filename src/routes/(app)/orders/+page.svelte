@@ -5,7 +5,7 @@
 	import TopBar from '#lib/components/layout/top-bar.svelte';
 	import EmptyState from '#lib/components/data/empty-state.svelte';
 	import Icon from '#lib/components/ui/icon.svelte';
-	import OrderStatus from '#lib/components/orders/order-status.svelte';
+	import OrderPaymentStatus from '#lib/components/orders/order-payment-status.svelte';
 	import {
 		watchOrdersOverview,
 		watchPendingSyncCount,
@@ -31,22 +31,13 @@
 	const createdCode = $derived(page.url.searchParams.get('created'));
 	const deletedCode = $derived(page.url.searchParams.get('deleted'));
 
-	/** Deliveries still ahead of us, soonest first. */
-	const upcoming = $derived(
-		orders.filter(
-			({ order }) =>
-				order.delivery_date >= reference &&
-				order.status !== 'delivered' &&
-				order.status !== 'cancelled'
-		)
-	);
-	/** Everything else: delivered, cancelled or past its delivery date. */
+	/** Orders still ahead of us, soonest first. */
+	const upcoming = $derived(orders.filter(({ order }) => order.delivery_date >= reference));
+	/** Everything else: past its delivery date. */
 	const history = $derived(orders.filter((entry) => !upcoming.includes(entry)));
 
 	const totalPending = $derived(
-		orders
-			.filter(({ order }) => order.status !== 'cancelled')
-			.reduce((sum, { order, paidTotal }) => sum + Math.max(0, order.total - paidTotal), 0)
+		orders.reduce((sum, { order, paidTotal }) => sum + Math.max(0, order.total - paidTotal), 0)
 	);
 
 	$effect(() => {
@@ -171,7 +162,7 @@
 			Todavía no hay pedidos
 		</EmptyState>
 	{:else}
-		{#each [{ title: 'Próximas entregas', rows: upcoming }, { title: 'Historial', rows: history }] as group (group.title)}
+		{#each [{ title: 'Próximos pedidos', rows: upcoming }, { title: 'Historial', rows: history }] as group (group.title)}
 			{#if group.rows.length > 0}
 				<section class="mb-5" aria-label={group.title}>
 					<h2 class="mb-2.5 text-xs font-semibold tracking-wider text-chocolate-500 uppercase">
@@ -180,6 +171,7 @@
 
 					<ul class="flex flex-col gap-2">
 						{#each group.rows as { order, customer, paidTotal } (order.id)}
+							{@const pending = order.total - paidTotal}
 							<li>
 								<a
 									href={resolve('/(app)/orders/[id]', { id: order.id })}
@@ -188,7 +180,7 @@
 									<div class="min-w-0 flex-1">
 										<div class="flex flex-wrap items-center gap-2">
 											<span class="font-mono text-xs text-chocolate-500">{order.code}</span>
-											<OrderStatus status={order.status} />
+											<OrderPaymentStatus paid={paidTotal >= order.total} />
 										</div>
 										<p class="mt-1 truncate text-sm font-medium text-chocolate-900">
 											{customer?.name ?? 'Cliente sin ficha'}
@@ -207,16 +199,13 @@
 										<p class="text-sm font-semibold text-chocolate-900 tabular-nums">
 											{formatMoney(order.total)}
 										</p>
-										{#if order.status !== 'cancelled'}
-											{@const pending = order.total - paidTotal}
-											<p
-												class="text-xs tabular-nums {pending > 0
-													? 'text-status-warn'
-													: 'text-status-ok'}"
-											>
-												{pending > 0 ? `Falta ${formatMoney(pending)}` : 'Cobrado'}
-											</p>
-										{/if}
+										<p
+											class="text-xs tabular-nums {pending > 0
+												? 'text-status-warn'
+												: 'text-status-ok'}"
+										>
+											{pending > 0 ? `Falta ${formatMoney(pending)}` : 'Cobrado'}
+										</p>
 									</div>
 								</a>
 							</li>

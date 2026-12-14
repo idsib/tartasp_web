@@ -10,15 +10,6 @@ import { moneySchema, signedQuantitySchema, unitSchema } from './common.js';
 
 export const orderChannelSchema = z.enum(['phone', 'whatsapp', 'web', 'walk_in', 'other']);
 
-export const orderStatusSchema = z.enum([
-	'draft',
-	'confirmed',
-	'in_production',
-	'ready',
-	'delivered',
-	'cancelled'
-]);
-
 export const paymentMethodSchema = z.enum(['cash', 'card', 'transfer', 'credit']);
 
 export const orderLineInputSchema = z.object({

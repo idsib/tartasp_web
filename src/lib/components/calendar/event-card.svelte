@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/icon.svelte';
 	import StatusBadge from '#lib/components/data/status-badge.svelte';
-	import OrderStatus from '#lib/components/orders/order-status.svelte';
 	import { formatMoney } from '#lib/core/money.js';
 	import type { CalendarEvent } from '#lib/domain/calendar/calendar.js';
 
@@ -17,16 +16,17 @@
 		<span
 			class="mt-0.5 h-10 w-1 shrink-0 rounded-full {event.urgency === 'late'
 				? 'bg-status-danger'
-				: event.status === 'delivered'
-					? 'bg-status-ok'
-					: 'bg-brand-500'}"
+				: 'bg-brand-500'}"
 			aria-hidden="true"
 		></span>
 
 		<div class="min-w-0 flex-1">
 			<div class="flex flex-wrap items-center gap-1.5">
 				<span class="font-mono text-xs text-chocolate-500">{event.code}</span>
-				<OrderStatus status={event.status} />
+				<StatusBadge
+					value={event.pending > 0 ? 'No cobrado' : 'Cobrado'}
+					variant={event.pending > 0 ? 'warn' : 'ok'}
+				/>
 				{#if event.urgency === 'late'}
 					<StatusBadge value="Atrasado" variant="danger" />
 				{/if}

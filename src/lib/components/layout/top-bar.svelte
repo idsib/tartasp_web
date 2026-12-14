@@ -53,15 +53,19 @@
 		</div>
 
 		<div class="flex items-center gap-2">
-			<span
-				class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset {connectionTone}"
+			<button
+				type="button"
+				onclick={() => void sync.retry()}
+				disabled={!sync.online || sync.status === 'syncing'}
+				title={sync.online ? 'Sincronizar ahora' : 'Sin conexión'}
+				class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 transition-opacity ring-inset hover:opacity-85 disabled:cursor-default disabled:hover:opacity-100 {connectionTone}"
 			>
 				<Icon
 					name={connectionIcon}
 					class="size-3.5 shrink-0 {sync.online && sync.status === 'syncing' ? 'animate-spin' : ''}"
 				/>
 				<span>{connectionLabel}</span>
-			</span>
+			</button>
 
 			<button
 				type="button"

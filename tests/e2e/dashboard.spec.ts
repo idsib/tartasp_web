@@ -40,13 +40,12 @@ async function waitForOutbox(page: Page): Promise<void> {
 		.toBe(0);
 }
 
-test("the dashboard summarizes today's deliveries and low stock", async ({ page }) => {
+test("the dashboard lists today's deliveries and pending money", async ({ page }) => {
 	// Unique per run and per project: desktop and mobile run in parallel
 	// against the same database.
 	const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 	const customerName = `Cliente E2E ${suffix}`;
 	const productName = `Tarta E2E ${suffix}`;
-	const ingredientName = `Ingrediente E2E ${suffix}`;
 
 	await page.goto('/login');
 	await page.getByLabel('Email').fill(EMAIL);
@@ -57,10 +56,9 @@ test("the dashboard summarizes today's deliveries and low stock", async ({ page 
 	await expect(page.getByRole('heading', { name: /^Hola, / })).toBeVisible({ timeout: 25_000 });
 	await expect(page.getByText('Pendiente de cobro')).toBeVisible();
 
-	// --- An order due today is part of the pending money -------------------
-	// The delivery date defaults to today. The home screen no longer lists
-	// today's orders (the KPI is the glance), so the order shows up as money
-	// still to collect.
+	// --- An order due today counts as pending money and is listed ----------
+	// The delivery date defaults to today, so the order appears both in the
+	// pending KPI and in the "Pedidos de hoy" list.
 	await page.goto('/orders/new');
 	await page.getByLabel('Nombre').fill(customerName);
 	await page.getByLabel('Producto').fill(productName);
@@ -68,51 +66,21 @@ test("the dashboard summarizes today's deliveries and low stock", async ({ page 
 	await page.getByLabel('Precio ud.').fill('10');
 	await page.getByRole('button', { name: 'Registrar pedido' }).click();
 	await expect(page).toHaveURL(/\/orders\?created=PED-/, { timeout: 25_000 });
+	await waitForOutbox(page);
 
 	await page.goto('/dashboard');
 	const pendingCard = page.getByRole('link', { name: /Pendiente de cobro/ });
 	await expect(pendingCard).toBeVisible({ timeout: 25_000 });
 	await expect(pendingCard).toContainText(/pedidos? por cobrar/);
 
-	// --- An ingredient with no stock and a minimum is flagged --------------
-	await page.goto('/inventory/new');
-	await page.getByLabel('Nombre').fill(ingredientName);
-	await page.getByLabel('Stock mínimo').fill('5');
-	await page.getByLabel('Coste por unidad').fill('2,50');
-	await page.getByRole('button', { name: 'Crear ingrediente' }).click();
-	await expect(page).toHaveURL(/\/inventory\?created=/, { timeout: 25_000 });
+	const todaySection = page.getByRole('region', { name: 'Pedidos de hoy' });
+	const todayRow = todaySection.locator('a[href^="/orders/"]').filter({ hasText: customerName });
+	await expect(todayRow).toBeVisible({ timeout: 25_000 });
+	await expect(todayRow).toContainText('20,00 €');
+	await expect(todayRow).toContainText('No cobrado');
 
-	await page.goto('/dashboard');
-	const stockSection = page.getByRole('region', { name: 'Stock' });
-	const alertRow = stockSection
-		.locator('a[href^="/inventory/"]')
-		.filter({ hasText: ingredientName });
-	await expect(alertRow).toBeVisible({ timeout: 25_000 });
-	await expect(alertRow).toContainText('Mínimo 5 kg');
-	await expect(alertRow).toContainText('en stock');
-
-	// The card links straight to the ingredient so it can be topped up.
-	await alertRow.click();
-	await expect(page).toHaveURL(/\/inventory\/[0-9a-f-]{36}$/, { timeout: 25_000 });
-	await expect(page.getByRole('heading', { name: ingredientName, level: 2 })).toBeVisible();
-
-	// --- Undo a manual movement from the home screen -----------------------
-	await page.getByLabel('Cantidad que entra').fill('3');
-	await page.getByRole('button', { name: 'Registrar movimiento' }).click();
-	await expect(page.getByText(/Quedan 3 kg/)).toBeVisible();
-	await waitForOutbox(page);
-
-	await page.goto('/dashboard');
-	const movementRow = stockSection
-		.locator('li')
-		.filter({ hasText: ingredientName })
-		.filter({ hasText: '+3 kg' });
-	await expect(movementRow).toHaveCount(1, { timeout: 25_000 });
-
-	await movementRow.getByRole('button', { name: `Borrar movimiento de ${ingredientName}` }).click();
-	await expect(page.getByText('¿Borrar este movimiento?')).toBeVisible();
-	await page.getByRole('button', { name: 'Sí, borrar' }).click();
-
-	await expect(movementRow).toHaveCount(0);
-	await waitForOutbox(page);
+	// It links straight to the order.
+	await todayRow.click();
+	await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/, { timeout: 25_000 });
+	await expect(page.getByText(productName)).toBeVisible();
 });

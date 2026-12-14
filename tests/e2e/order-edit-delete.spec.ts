@@ -51,14 +51,24 @@ test('an order can be edited and deleted', async ({ page }) => {
 	await expect(page.getByText(productName)).toBeVisible();
 
 	// --- Collect -----------------------------------------------------------
-	// The amount comes prefilled with what is owed, so collecting a full
-	// payment is a single click and the card settles immediately (it reads
-	// the payment rows already on this device, not the server cache).
-	const payButton = page.getByRole('button', { name: 'Añadir cobro de 20,00 €' });
+	// Collection happens in the order detail (the form has no payment button),
+	// one click records the outstanding balance and the card settles at once
+	// because it reads the payment rows already on this device.
+	const payButton = page.getByRole('button', { name: 'Marcar cobrado' });
 	await expect(payButton).toBeVisible({ timeout: 25_000 });
 	await payButton.click();
-	await expect(page.getByText('Cobrado')).toBeVisible({ timeout: 25_000 });
-	await expect(page.getByRole('button', { name: /^Añadir cobro/ })).toHaveCount(0);
+	await expect(page.getByText('Cobrado').first()).toBeVisible({ timeout: 25_000 });
+	await expect(page.getByRole('button', { name: 'Marcar cobrado' })).toHaveCount(0);
+
+	// --- Mark as unpaid (revoke the collection) ----------------------------
+	await page.getByRole('button', { name: 'Marcar no cobrado' }).click();
+	const unpaidDialog = page.getByRole('alertdialog');
+	await expect(unpaidDialog).toBeVisible();
+	await unpaidDialog.getByRole('button', { name: 'Sí, anular cobros' }).click();
+	await expect(page.getByText('No cobrado').first()).toBeVisible({ timeout: 25_000 });
+	await expect(page.getByRole('button', { name: 'Marcar cobrado' })).toBeVisible({
+		timeout: 25_000
+	});
 
 	// Typing a product on an order must not add it to the catalog.
 	await page.goto('/orders/new');

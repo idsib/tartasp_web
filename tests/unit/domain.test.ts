@@ -6,7 +6,7 @@ import {
 	isLowStock,
 	countDelta
 } from '#lib/domain/inventory/stock.js';
-import { computeLineTotal, canTransition, computeOrderTotals } from '#lib/domain/orders/order.js';
+import { computeLineTotal, computeOrderTotals, isSettled } from '#lib/domain/orders/order.js';
 import { workedHours, overtimeHours } from '#lib/domain/workers/staff.js';
 import { productionShortfalls } from '#lib/domain/production/production.js';
 
@@ -67,11 +67,10 @@ describe('orders', () => {
 		expect(totals).toEqual({ subtotal: 3000, total: 3000 });
 	});
 
-	it('allows only legal status transitions', () => {
-		expect(canTransition('draft', 'confirmed')).toBe(true);
-		expect(canTransition('draft', 'delivered')).toBe(false);
-		expect(canTransition('delivered', 'confirmed')).toBe(false);
-		expect(canTransition('ready', 'delivered')).toBe(true);
+	it('derives whether an order is paid from its totals', () => {
+		expect(isSettled({ total: 2000, paidTotal: 0 })).toBe(false);
+		expect(isSettled({ total: 2000, paidTotal: 2000 })).toBe(true);
+		expect(isSettled({ total: 2000, paidTotal: 2500 })).toBe(true);
 	});
 });
 

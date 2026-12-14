@@ -140,7 +140,7 @@
 				: 'bg-strawberry-500/15 text-strawberry-600 dark:bg-strawberry-400/18 dark:text-strawberry-300';
 		}
 		if (event.urgency === 'late') return 'bg-status-danger/16 text-status-danger';
-		if (event.status === 'delivered') return 'bg-status-ok/16 text-status-ok';
+		if (event.pending <= 0) return 'bg-status-ok/16 text-status-ok';
 		return 'bg-brand-500/15 text-brand-700 dark:bg-brand-400/18 dark:text-brand-300';
 	}
 
@@ -152,7 +152,7 @@
 			return event.isOverdue ? 'bg-status-danger' : 'bg-strawberry-500';
 		}
 		if (event.urgency === 'late') return 'bg-status-danger';
-		if (event.status === 'delivered') return 'bg-status-ok';
+		if (event.pending <= 0) return 'bg-status-ok';
 		return 'bg-brand-500';
 	}
 

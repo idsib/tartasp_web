@@ -13,6 +13,8 @@ class SyncState {
 	status = $state<SyncStatus>('idle');
 	/** Human-readable last error, shown in the sync banner. */
 	lastError = $state<string | null>(null);
+	/** Specific server error detail from the last failed outbox entry, if any. */
+	lastDetail = $state<string | null>(null);
 	/** Timestamp of the last successful sync, ISO. */
 	lastSyncAt = $state<string | null>(null);
 	/** Number of mutations still waiting to reach the server. */
@@ -30,7 +32,7 @@ class SyncState {
 		window.addEventListener('online', () => {
 			this.online = true;
 			this.status = 'idle';
-			void this.sync();
+			void this.retry();
 		});
 
 		window.addEventListener('offline', () => {
@@ -38,11 +40,19 @@ class SyncState {
 			this.status = 'offline';
 		});
 
-		// Flush the outbox when the tab regains focus: the most common moment
-		// a kitchen tablet comes back within range.
+		// Flush the outbox when the tab regains focus or becomes visible.
 		window.addEventListener('focus', () => {
 			if (this.online) void this.sync();
 		});
+
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible' && this.online) void this.sync();
+		});
+
+		// Background poll so changes from other devices arrive automatically.
+		window.setInterval(() => {
+			if (this.online && document.visibilityState === 'visible') void this.sync();
+		}, 60_000);
 
 		void this.#watchPendingWrites();
 	}
@@ -79,16 +89,26 @@ class SyncState {
 		return this.#inflight;
 	}
 
+	/** Reset failed outbox entries and sync immediately. */
+	async retry(): Promise<void> {
+		if (!this.online) return;
+		const { resetFailedOutbox } = await import('#lib/client/sync/engine.js');
+		await resetFailedOutbox();
+		await this.sync();
+	}
+
 	async #run(): Promise<void> {
 		this.status = 'syncing';
 		try {
 			const { syncNow } = await import('#lib/client/sync/engine.js');
 			const outcome = await syncNow();
 			this.lastError = outcome.failed > 0 ? `${outcome.failed} cambios pendientes` : null;
+			this.lastDetail = outcome.failed > 0 ? (outcome.error ?? null) : null;
 			if (outcome.online) this.lastSyncAt = new Date().toISOString();
 			this.status = this.lastError ? 'error' : 'idle';
 		} catch (error) {
 			this.lastError = error instanceof Error ? error.message : String(error);
+			this.lastDetail = this.lastError;
 			this.status = 'error';
 		}
 	}

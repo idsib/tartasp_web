@@ -74,15 +74,17 @@ Invariantes defendidos en la base de datos (no solo en la app):
    Quien puede comprar no puede corregir existencias por accidente.
 4. **Los ingredientes no se borran físicamente**: `deleted_at` y
    `active = false` los retiran del catálogo sin romper el historial del libro.
-5. **Máquina de estados de pedidos**: `valid_order_transition()` + trigger
-   espejo de `canTransition()` en `src/lib/domain/orders/order.ts`.
+5. **Estado de pedido**: la app muestra solo cobrado/no cobrado, derivado de
+   `paid_total`. La columna `status` y su trigger quedan como legado para
+   producción e histórico; la UI ya no los mueve.
 6. **Totales derivados**: `line_total`, `subtotal/total` y `paid_total` los
    recalculan triggers; el cliente no los envía. Los pedidos no llevan IVA:
    `tax_total` queda a cero (migración 0011).
 7. **Borrado lógico**: `orders.deleted_at`, `order_lines.deleted_at`,
    `customers.deleted_at`, `products.deleted_at` e `ingredients.deleted_at`
    ocultan documentos, clientes, productos e ingredientes de la app en todos
-   los dispositivos sin perder cobros ni historial. Editar un pedido sustituye
+   los dispositivos sin perder cobros ni historial. Los cobros anulados usan
+   `payments.deleted_at` (migración 0020) y dejan de sumar en `paid_total`. Editar un pedido sustituye
    sus líneas en una sola transacción (`update_order_details`, migración 0012);
    un cliente eliminado sigue apareciendo en sus pedidos antiguos.
 8. **Las líneas guardan su descripción**: escribir un producto en un pedido no

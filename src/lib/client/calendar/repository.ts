@@ -12,10 +12,12 @@ import {
 } from '#lib/domain/calendar/calendar.js';
 import type { ProductionStatus } from '#lib/domain/production/production.js';
 import type { Unit } from '#lib/core/units.js';
+import { paidTotalsByOrder } from '#lib/domain/orders/payments.js';
 import type {
 	CustomerRow,
 	OrderLineRow,
 	OrderRow,
+	PaymentRow,
 	ProductRow
 } from '#lib/client/orders/repository.js';
 import type { IngredientRow, StockBalanceRow } from '#lib/client/inventory/repository.js';
@@ -68,6 +70,7 @@ export type CalendarSnapshot = {
 };
 
 const ordersTable = db.orders as unknown as EntityTable<OrderRow, 'id'>;
+const paymentsTable = db.payments as unknown as EntityTable<PaymentRow, 'id'>;
 const orderLinesTable = db.order_lines as unknown as EntityTable<OrderLineRow, 'id'>;
 const customersTable = db.customers as unknown as EntityTable<CustomerRow, 'id'>;
 const productsTable = db.products as unknown as EntityTable<ProductRow, 'id'>;
@@ -101,6 +104,7 @@ export function watchCalendar() {
 	return liveQuery<CalendarSnapshot>(async () => {
 		const [
 			orders,
+			payments,
 			orderLines,
 			customers,
 			products,
@@ -112,6 +116,7 @@ export function watchCalendar() {
 			recipeLines
 		] = await Promise.all([
 			ordersTable.toArray(),
+			paymentsTable.toArray(),
 			orderLinesTable.toArray(),
 			customersTable.toArray(),
 			productsTable.toArray(),
@@ -122,6 +127,8 @@ export function watchCalendar() {
 			recipesTable.toArray(),
 			recipeLinesTable.toArray()
 		]);
+
+		const paidById = paidTotalsByOrder(payments, (payment) => payment.order_id);
 
 		const reference = today();
 		const customersById = new Map(customers.map((customer) => [customer.id, customer]));
@@ -143,7 +150,7 @@ export function watchCalendar() {
 			deliveryDate: order.delivery_date,
 			deliverySlot: order.delivery_slot,
 			total: order.total,
-			paidTotal: order.paid_total,
+			paidTotal: paidById.get(order.id) ?? order.paid_total,
 			deletedAt: order.deleted_at,
 			itemsSummary: summarizeOrderLines(linesByOrder.get(order.id) ?? [], productsById)
 		}));

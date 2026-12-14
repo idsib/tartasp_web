@@ -6,7 +6,6 @@ import {
 	type DashboardOrder
 } from '#lib/domain/dashboard/summary.js';
 import { isLowStock } from '#lib/domain/inventory/stock.js';
-import type { OrderStatus } from '#lib/domain/orders/order.js';
 import {
 	productionDemand,
 	productionShortfalls,
@@ -78,7 +77,6 @@ export type CalendarEvent =
 			subtitle: string;
 			orderId: string;
 			code: string;
-			status: OrderStatus;
 			urgency: 'late' | 'today' | 'soon' | 'later';
 			total: number;
 			pending: number;
@@ -303,7 +301,6 @@ export function buildCalendarEvents(input: {
 			subtitle: order.itemsSummary ? `${order.code} · ${order.itemsSummary}` : order.code,
 			orderId: order.id,
 			code: order.code,
-			status: order.status,
 			urgency,
 			total: order.total,
 			pending

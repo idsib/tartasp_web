@@ -20,14 +20,6 @@ export type DashboardOrder = {
 	deletedAt: string | null;
 };
 
-/** Orders still expecting work or payment: neither delivered, cancelled nor fully paid. */
-export function isOpenOrder(order: DashboardOrder): boolean {
-	if (order.deletedAt !== null || order.status === 'delivered' || order.status === 'cancelled') {
-		return false;
-	}
-	return !(order.total > 0 && order.paidTotal >= order.total);
-}
-
 /** Orders the kitchen still has to bake, pack or hand over. */
 export function isKitchenActive(status: OrderStatus): boolean {
 	return status === 'confirmed' || status === 'in_production' || status === 'ready';
@@ -45,45 +37,19 @@ export function pendingAmount(order: DashboardOrder): number {
 }
 
 export type OrderSummary = {
-	/** Deliveries scheduled for today, whatever their status (done or not). */
-	dueToday: number;
-	/** Deliveries scheduled for today and already marked as delivered. */
-	deliveredToday: number;
-	/** Open deliveries whose day has already passed. */
-	overdue: number;
 	/** Live orders, i.e. neither deleted nor cancelled. */
 	orderCount: number;
-	/** Live orders that still owe money (delivered ones included). */
+	/** Live orders that still owe money. */
 	pendingOrders: number;
 	/** Outstanding money across every live order, in minor units. */
 	pendingAmount: number;
-	/** Orders in the kitchen pipeline (confirmed, in production or ready). */
-	inKitchen: number;
-	/** Orders packed and waiting to leave. */
-	ready: number;
-	/** Next delivery day still ahead of us, `null` when there is none. */
-	nextDelivery: string | null;
 };
 
-/**
- * Aggregate the order list into the figures the home screen shows.
- *
- * `reference` is today's date in bakery-local time; it is passed in (instead
- * of read from the clock) so the behaviour is reproducible in tests.
- */
-export function summarizeOrders(
-	orders: readonly DashboardOrder[],
-	reference: string
-): OrderSummary {
-	let dueToday = 0;
-	let deliveredToday = 0;
-	let overdue = 0;
+/** Aggregate the order list into the money figures the home screen shows. */
+export function summarizeOrders(orders: readonly DashboardOrder[]): OrderSummary {
 	let orderCount = 0;
 	let pendingOrders = 0;
 	let pending = 0;
-	let inKitchen = 0;
-	let ready = 0;
-	let nextDelivery: string | null = null;
 
 	for (const order of orders) {
 		if (order.deletedAt !== null || order.status === 'cancelled') continue;
@@ -93,37 +59,19 @@ export function summarizeOrders(
 		const owed = pendingAmount(order);
 		pending += owed;
 		if (owed > 0) pendingOrders += 1;
-
-		if (order.deliveryDate === reference) {
-			dueToday += 1;
-			if (order.status === 'delivered') deliveredToday += 1;
-		}
-
-		if (!isOpenOrder(order)) continue;
-
-		if (order.deliveryDate < reference) overdue += 1;
-		if (isKitchenActive(order.status)) inKitchen += 1;
-		if (order.status === 'ready') ready += 1;
-
-		if (
-			order.deliveryDate > reference &&
-			(nextDelivery === null || order.deliveryDate < nextDelivery)
-		) {
-			nextDelivery = order.deliveryDate;
-		}
 	}
 
-	return {
-		dueToday,
-		deliveredToday,
-		overdue,
-		orderCount,
-		pendingOrders,
-		pendingAmount: pending,
-		inKitchen,
-		ready,
-		nextDelivery
-	};
+	return { orderCount, pendingOrders, pendingAmount: pending };
+}
+
+/** Live orders whose delivery date is `reference` (`yyyy-mm-dd`). */
+export function selectOrdersForDay<
+	T extends Pick<DashboardOrder, 'status' | 'deliveryDate' | 'deletedAt'>
+>(orders: readonly T[], reference: string): T[] {
+	return orders.filter(
+		(order) =>
+			order.deletedAt === null && order.status !== 'cancelled' && order.deliveryDate === reference
+	);
 }
 
 /**
@@ -144,6 +92,7 @@ export type DashboardPayment = {
 	amount: number;
 	paidAt: string;
 	orderActive?: boolean;
+	deleted?: boolean;
 };
 
 /**
@@ -160,7 +109,7 @@ export function summarizePaymentsForDay(
 	let collectedTodayCount = 0;
 
 	for (const payment of payments) {
-		if (payment.orderActive === false || payment.amount <= 0) continue;
+		if (payment.orderActive === false || payment.deleted === true || payment.amount <= 0) continue;
 		const parsed = new Date(payment.paidAt);
 		if (Number.isNaN(parsed.getTime())) continue;
 		if (toIsoDate(parsed) !== reference) continue;

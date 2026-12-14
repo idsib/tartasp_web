@@ -31,10 +31,10 @@ import type { Database } from '#lib/server/supabase/database.types.js';
 const MAX_ATTEMPTS = 5;
 
 /**
- * Tables whose rows are never modified after creation. A replayed insert must
- * be a no-op (`ON CONFLICT DO NOTHING`) instead of an upsert: RLS grants only
- * INSERT/SELECT on them, so an upsert (which is an UPDATE under the hood) would
- * fail — and it would also rewrite history, which the ledger forbids.
+ * Tables whose rows are never re-created after the fact. A replayed insert
+ * must be a no-op (`ON CONFLICT DO NOTHING`) instead of an upsert, so it never
+ * rewrites history. Updates still go through `applyMutation('update')`: both
+ * tables allow a soft-delete column only.
  */
 const APPEND_ONLY_TABLES = new Set<string>(['payments', 'stock_movements']);
 
@@ -44,6 +44,8 @@ export type SyncOutcome = {
 	failed: number;
 	/** `true` when at least one request reached the server. */
 	online: boolean;
+	/** First server error encountered during push, if any. */
+	error?: string | null;
 };
 
 export type EnqueueInput = {
@@ -115,7 +117,7 @@ export function flush(): Promise<SyncOutcome> {
 }
 
 async function flushOnce(): Promise<SyncOutcome> {
-	const outcome: SyncOutcome = { pulled: 0, pushed: 0, failed: 0, online: false };
+	const outcome: SyncOutcome = { pulled: 0, pushed: 0, failed: 0, online: false, error: null };
 
 	// `in_flight` means a previous session died mid-request. Now that flushes
 	// are serialised, any such row is stale and safe to retry.
@@ -146,9 +148,10 @@ async function flushOnce(): Promise<SyncOutcome> {
 			if (entry.attempts >= MAX_ATTEMPTS) {
 				await db.sync_queue.update(entry.id, {
 					status: 'failed',
-					lastError: 'demasiados intentos'
+					lastError: entry.lastError ?? 'demasiados intentos'
 				});
 				outcome.failed += 1;
+				if (!outcome.error) outcome.error = entry.lastError ?? 'demasiados intentos';
 				continue;
 			}
 
@@ -166,6 +169,7 @@ async function flushOnce(): Promise<SyncOutcome> {
 					lastError: message
 				});
 				outcome.failed += 1;
+				if (!outcome.error) outcome.error = message;
 			}
 		}
 	}
@@ -287,8 +291,20 @@ export async function syncNow(): Promise<SyncOutcome> {
 		pulled: pulled.pulled,
 		pushed: pushed.pushed,
 		failed: pushed.failed,
-		online: pushed.online || pulled.online
+		online: pushed.online || pulled.online,
+		error: pushed.error ?? null
 	};
+}
+
+/** Reset exhausted outbox entries so a manual retry or reconnect pushes them again. */
+export async function resetFailedOutbox(): Promise<number> {
+	const failed = await db.sync_queue.where('status').equals('failed').toArray();
+	for (const entry of failed) {
+		if (entry.id !== undefined) {
+			await db.sync_queue.update(entry.id, { status: 'pending', attempts: 0 });
+		}
+	}
+	return failed.length;
 }
 
 /** Supabase resolves with `{ error }` instead of rejecting; never ignore it. */
@@ -300,8 +316,13 @@ async function applyMutation(target: MutationTarget, entry: OutboxEntry): Promis
 
 	switch (entry.op) {
 		case 'insert': {
+			// Server-owned timestamps: sending the device clock lets an ahead
+			// tablet push another device's pull cursor into the future.
+			const payload = { ...entry.payload };
+			delete payload.created_at;
+			delete payload.updated_at;
 			result = (await target.upsert(
-				{ ...entry.payload, id: entry.entityId },
+				{ ...payload, id: entry.entityId },
 				{ onConflict: 'id', ignoreDuplicates: APPEND_ONLY_TABLES.has(entry.table) }
 			)) as MutationResult;
 			break;

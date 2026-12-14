@@ -1,14 +1,16 @@
 import type { EntityId, IsoDate, IsoTimestamp, SyncedEntity } from '../shared/entities.js';
 
 /**
- * Orders domain: what the customer asked for and where it stands.
+ * Orders domain: what the customer asked for and whether it has been paid.
  *
- * The status machine is deliberately explicit. Every transition is a named
- * predicate so the UI can render "what actions are possible" without
- * duplicating the rules, and the server can reject illegal transitions
- * with the same logic.
+ * The user-visible state is only the payment state, derived from
+ * `paidTotal` vs `total`. `status` is a legacy database column kept for
+ * historical rows and production prep; the app no longer moves it.
  */
 
+// shortcut: `status` stays in the DB for historical rows and production prep;
+// drop the column once a migration can rewrite those rows.
+/** Legacy PostgreSQL enum values. Do not use them as UI states. */
 export type OrderStatus =
 	'draft' | 'confirmed' | 'in_production' | 'ready' | 'delivered' | 'cancelled';
 
@@ -75,30 +77,6 @@ export type Payment = SyncedEntity & {
 	recordedBy: EntityId | null;
 };
 
-/**
- * Allowed status transitions. Enforced by `canTransition` below and mirrored
- * by a PostgreSQL constraint in the orders migration, so the rule holds even
- * if a request bypasses the application layer.
- */
-const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
-	draft: ['confirmed', 'cancelled'],
-	confirmed: ['in_production', 'ready', 'cancelled'],
-	in_production: ['ready', 'cancelled'],
-	ready: ['delivered', 'cancelled'],
-	delivered: [],
-	cancelled: []
-};
-
-/** Business rule: may an order move from `from` to `to`? */
-export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
-	return TRANSITIONS[from].includes(to);
-}
-
-/** All statuses reachable from `from` (used to render available actions). */
-export function nextStatuses(from: OrderStatus): readonly OrderStatus[] {
-	return TRANSITIONS[from];
-}
-
 /** Business rule: is an order financially settled? */
 export function isSettled(order: Pick<Order, 'total' | 'paidTotal'>): boolean {
 	return order.paidTotal >= order.total;
@@ -135,18 +113,3 @@ export function computeOrderTotals(
 	const subtotal = lines.reduce((sum, line) => sum + Math.max(0, line.lineTotal), 0);
 	return { subtotal, total: subtotal };
 }
-
-/** Business rule: may the order be cancelled? */
-export function isCancellable(order: Pick<Order, 'status' | 'deliveredAt'>): boolean {
-	if (order.status === 'delivered') return false;
-	if (order.status === 'cancelled') return false;
-	// Once dispatched to the customer, only a manual override in the UI.
-	if (order.deliveredAt) return false;
-	return true;
-}
-
-/** Optional delivery timestamp, populated on transition to `delivered`. */
-export type OrderDelivery = { deliveredAt: IsoTimestamp | null };
-
-/** Named transitions the UI can offer as actions. */
-export const DELIVER_ORDER = 'delivered' as const;
