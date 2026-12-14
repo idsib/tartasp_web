@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { replaceState } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/ui/button.svelte';
 	import Card from '#lib/components/ui/card.svelte';
+	import ConfirmDialog from '#lib/components/ui/confirm-dialog.svelte';
 	import Icon from '#lib/components/ui/icon.svelte';
 	import Input from '#lib/components/ui/input.svelte';
 	import MoneyInput from '#lib/components/ui/money-input.svelte';
@@ -14,18 +15,24 @@
 		saveInvoice,
 		saveInvoiceSettings,
 		watchInvoiceOrderSources,
+		deleteInvoice,
+		watchInvoice,
+		watchInvoiceNumbers,
 		watchInvoicesOverview,
 		type InvoiceOrderSource
 	} from '#lib/client/invoices/repository.js';
-	import { downloadInvoicePdf } from '#lib/client/invoices/pdf.js';
+	import {
+		downloadInvoicePdf,
+		preloadInvoicePdf,
+		type PdfDelivery
+	} from '#lib/client/invoices/pdf.js';
 	import {
 		computeInvoiceLineTotal,
 		DEFAULT_INVOICE_VAT_RATE,
 		invoiceFileName,
 		nextInvoiceNumber,
 		type Invoice,
-		type InvoiceLine,
-		type InvoiceStatus
+		type InvoiceLine
 	} from '#lib/domain/invoices/invoice.js';
 	import { centsToInput, formatMoney, parseAmountToCents } from '#lib/core/money.js';
 	import { today } from '#lib/core/dates.js';
@@ -93,10 +100,24 @@
 
 	let saving = $state(false);
 	let generating = $state(false);
+	let downloading = $state(false);
+	let confirmingDelete = $state(false);
+	let deleting = $state(false);
+	let deleteError = $state<string | null>(null);
 	let error = $state<string | null>(null);
 	let notice = $state<string | null>(null);
 
-	const readonly = $derived(savedInvoice?.status === 'issued');
+	// Set when the live row turns issued without this form issuing it (another
+	// device, or a sync): the fields may no longer match the issued document.
+	let issuedElsewhere = $state(false);
+
+	// Set when the saved invoice is deleted on another device. The `[id]` page
+	// already swaps the form out, but `/invoices/new` keeps it after saving.
+	let deletedElsewhere = $state(false);
+
+	const readonly = $derived(
+		savedInvoice?.status === 'issued' || issuedElsewhere || deletedElsewhere
+	);
 	const year = $derived(Number.parseInt(issuedAt.slice(0, 4), 10) || new Date().getFullYear());
 	const nextNumber = $derived(
 		number ?? nextInvoiceNumber(invoiceNumbers, Number.isFinite(year) ? year : 0)
@@ -137,7 +158,17 @@
 
 	$effect(() => {
 		const invoicesSubscription = watchInvoicesOverview().subscribe({
-			next: (rows) => (invoiceNumbers = rows.map((row) => row.invoice.number)),
+			next: (rows) => {
+				const live = currentId ? rows.find((row) => row.invoice.id === currentId) : undefined;
+				if (live?.invoice.status === 'issued' && savedInvoice?.status !== 'issued' && !generating) {
+					issuedElsewhere = true;
+				}
+			},
+			error: (reason) => console.error('No se pudo leer la numeración de facturas', reason)
+		});
+		// Deleted invoices included: their numbers stay taken.
+		const numbersSubscription = watchInvoiceNumbers().subscribe({
+			next: (numbers) => (invoiceNumbers = numbers),
 			error: (reason) => console.error('No se pudo leer la numeración de facturas', reason)
 		});
 		const sourcesSubscription = watchInvoiceOrderSources().subscribe({
@@ -146,8 +177,27 @@
 		});
 		return () => {
 			invoicesSubscription.unsubscribe();
+			numbersSubscription.unsubscribe();
 			sourcesSubscription.unsubscribe();
 		};
+	});
+
+	$effect(() => {
+		const id = currentId;
+		if (!id) return;
+		const subscription = watchInvoice(id).subscribe({
+			next: (result) => {
+				if (result.state === 'deleted' && !deleting) deletedElsewhere = true;
+			},
+			error: (reason) => console.error('No se pudo vigilar la factura', reason)
+		});
+		return () => subscription.unsubscribe();
+	});
+
+	// jsPDF and the logo are fetched before the click, so the PDF is built
+	// while the tap still counts (iOS refuses to share/download otherwise).
+	$effect(() => {
+		preloadInvoicePdf();
 	});
 
 	// Issuer and payment details are reused on every invoice, so they are
@@ -249,8 +299,9 @@
 		return parsed.data;
 	}
 
-	async function persist(status: InvoiceStatus = 'draft'): Promise<Invoice | null> {
-		if (!canWrite || saving || readonly) return null;
+	/** Save the form as a draft. Issuing is a separate step (`issueInvoice`). */
+	async function persist(): Promise<Invoice | null> {
+		if (!canWrite || saving || deleting || readonly) return null;
 		error = null;
 		notice = null;
 		const input = collect();
@@ -259,14 +310,13 @@
 		saving = true;
 		try {
 			const isNew = currentId === null;
-			const saved = await saveInvoice(input, { id: currentId, status });
+			const saved = await saveInvoice(input, { id: currentId });
 			currentId = saved.id;
 			savedInvoice = saved;
 			number = saved.number;
 			// A saved draft must survive a reload; the new page has no id.
 			if (isNew) replaceState(resolve('/(app)/invoices/[id]', { id: saved.id }), {});
-			notice =
-				status === 'draft' ? 'Borrador guardado.' : `Factura ${saved.number ?? ''} guardada.`;
+			notice = 'Borrador guardado.';
 			void sync.sync();
 			return saved;
 		} catch (reason) {
@@ -278,14 +328,16 @@
 	}
 
 	async function generatePdf() {
-		if (!canWrite || generating) return;
+		if (!canWrite || generating || deleting) return;
 
-		if (readonly && savedInvoice) {
-			await download(savedInvoice, previewLines);
+		if (readonly) {
+			// Only a document issued here matches these fields; one issued
+			// elsewhere is downloaded after reloading it.
+			if (savedInvoice?.status === 'issued') await download(savedInvoice, previewLines);
 			return;
 		}
 
-		const saved = await persist('draft');
+		const saved = await persist();
 		if (!saved) return;
 
 		generating = true;
@@ -295,7 +347,7 @@
 			savedInvoice = issued;
 			number = issued.number;
 			void sync.sync();
-			await download(issued, previewLines, `Factura ${issued.number} emitida y PDF descargado.`);
+			await download(issued, previewLines, `Factura ${issued.number} emitida. `);
 		} catch (reason) {
 			error = reason instanceof Error ? reason.message : 'No se pudo emitir la factura.';
 		} finally {
@@ -303,23 +355,62 @@
 		}
 	}
 
-	async function download(
-		invoice: Invoice,
-		invoiceLines: InvoiceLine[],
-		success = `PDF ${invoiceFileName(invoice)} descargado.`
-	) {
+	function deliveryNotice(result: PdfDelivery, fileName: string): string {
+		switch (result) {
+			case 'downloaded':
+				return `PDF ${fileName} descargado.`;
+			case 'shared':
+				return `PDF ${fileName} listo.`;
+			case 'cancelled':
+				return 'No se ha guardado el PDF. Pulsa DESCARGAR FACTURA cuando quieras.';
+			case 'needs-tap':
+				return 'Pulsa DESCARGAR FACTURA para guardar el PDF.';
+		}
+	}
+
+	async function download(invoice: Invoice, invoiceLines: InvoiceLine[], prefix = '') {
 		error = null;
 		try {
-			await downloadInvoicePdf(invoice, invoiceLines, settings);
-			notice = success;
+			const result = await downloadInvoicePdf(invoice, invoiceLines, settings);
+			notice = prefix + deliveryNotice(result, invoiceFileName(invoice));
 		} catch (reason) {
 			error = reason instanceof Error ? reason.message : 'No se pudo generar el PDF.';
+			if (prefix) notice = `${prefix}Pulsa DESCARGAR FACTURA para volver a intentarlo.`;
+		}
+	}
+
+	const isIssued = $derived(savedInvoice?.status === 'issued' || issuedElsewhere);
+
+	const deleteDescription = $derived(
+		isIssued
+			? `${number ? `Factura ${number}` : 'Factura'} de ${customerName}. Desaparecerá de la app en todos los dispositivos y su número no se volverá a usar. Si ya la enviaste al cliente, tenlo en cuenta.`
+			: `Borrador de ${customerName || 'factura sin cliente'}. Desaparecerá de la app en todos los dispositivos.`
+	);
+
+	async function confirmDelete() {
+		if (!canWrite || !currentId || deleting) return;
+		deleting = true;
+		deleteError = null;
+		try {
+			await deleteInvoice(currentId);
+			void sync.sync();
+			confirmingDelete = false;
+			await goto(resolve('invoices'), { replaceState: true });
+		} catch (reason) {
+			deleteError = reason instanceof Error ? reason.message : 'No se pudo eliminar la factura.';
+		} finally {
+			deleting = false;
 		}
 	}
 
 	async function downloadCurrent() {
-		if (!savedInvoice || savedInvoice.status !== 'issued') return;
-		await download(savedInvoice, previewLines);
+		if (!savedInvoice || savedInvoice.status !== 'issued' || downloading) return;
+		downloading = true;
+		try {
+			await download(savedInvoice, previewLines);
+		} finally {
+			downloading = false;
+		}
 	}
 </script>
 
@@ -335,7 +426,23 @@
 			</div>
 		{/if}
 
-		{#if readonly}
+		{#if deletedElsewhere}
+			<div
+				class="rounded-xl bg-status-danger/15 px-3.5 py-2.5 text-sm text-status-danger"
+				role="status"
+			>
+				Esta factura se ha eliminado desde otro dispositivo.
+				<a href={resolve('invoices')} class="font-semibold underline">Volver a facturas</a>
+			</div>
+		{:else if issuedElsewhere && savedInvoice?.status !== 'issued'}
+			<div
+				class="rounded-xl bg-status-warn/15 px-3.5 py-2.5 text-sm text-status-warn ring-1 ring-status-warn/25 ring-inset"
+				role="status"
+			>
+				Esta factura se ha emitido desde otro dispositivo y ya no se puede modificar. Recarga la
+				página para ver el documento definitivo.
+			</div>
+		{:else if readonly}
 			<div
 				class="rounded-xl bg-status-ok/14 px-3.5 py-2.5 text-sm text-status-ok ring-1 ring-status-ok/25 ring-inset"
 				role="status"
@@ -556,7 +663,7 @@
 					variant="secondary"
 					loading={saving}
 					disabled={generating}
-					onclick={() => void persist('draft')}
+					onclick={() => void persist()}
 				>
 					GUARDAR BORRADOR
 				</Button>
@@ -565,8 +672,24 @@
 				</Button>
 			{/if}
 			{#if savedInvoice?.status === 'issued'}
-				<Button variant="secondary" loading={generating} onclick={() => void downloadCurrent()}>
+				<Button
+					variant="secondary"
+					loading={generating || downloading}
+					onclick={() => void downloadCurrent()}
+				>
 					DESCARGAR FACTURA
+				</Button>
+			{/if}
+			{#if canWrite && currentId && !deletedElsewhere}
+				<Button
+					variant="danger"
+					disabled={saving || generating || deleting}
+					onclick={() => {
+						deleteError = null;
+						confirmingDelete = true;
+					}}
+				>
+					{isIssued ? 'ELIMINAR FACTURA' : 'ELIMINAR BORRADOR'}
 				</Button>
 			{/if}
 			<a
@@ -582,3 +705,18 @@
 		<InvoicePreview invoice={previewInvoice} lines={previewLines} {settings} />
 	</div>
 </div>
+
+<ConfirmDialog
+	open={confirmingDelete}
+	title={isIssued ? '¿Eliminar esta factura emitida?' : '¿Eliminar este borrador?'}
+	description={deleteDescription}
+	confirmLabel="Sí, eliminar"
+	busy={deleting}
+	error={deleteError}
+	onconfirm={() => void confirmDelete()}
+	oncancel={() => {
+		if (deleting) return;
+		confirmingDelete = false;
+		deleteError = null;
+	}}
+/>

@@ -25,7 +25,12 @@ import type { Warehouses } from '#lib/client/db/schema.js';
  * Reads come from here, which is why it is populated by the sync engine.
  */
 
-export type OutboxStatus = 'pending' | 'in_flight' | 'failed' | 'done';
+/**
+ * `rejected`: the server refused the write for good (a constraint, a guard
+ * trigger, RLS). Retrying cannot succeed, so it is kept for the record but no
+ * longer replayed or counted as pending.
+ */
+export type OutboxStatus = 'pending' | 'in_flight' | 'failed' | 'done' | 'rejected';
 
 export type OutboxEntry = {
 	id?: number;

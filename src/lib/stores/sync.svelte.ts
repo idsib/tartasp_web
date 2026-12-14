@@ -92,6 +92,9 @@ class SyncState {
 	/** Reset failed outbox entries and sync immediately. */
 	async retry(): Promise<void> {
 		if (!this.online) return;
+		// A background sync may already be running with the outbox it read
+		// before the reset; joining it would push nothing. Let it finish first.
+		if (this.#inflight) await this.#inflight;
 		const { resetFailedOutbox } = await import('#lib/client/sync/engine.js');
 		await resetFailedOutbox();
 		await this.sync();
@@ -102,8 +105,24 @@ class SyncState {
 		try {
 			const { syncNow } = await import('#lib/client/sync/engine.js');
 			const outcome = await syncNow();
-			this.lastError = outcome.failed > 0 ? `${outcome.failed} cambios pendientes` : null;
-			this.lastDetail = outcome.failed > 0 ? (outcome.error ?? null) : null;
+			const rejected = outcome.rejected ?? 0;
+			if (outcome.failed > 0) {
+				this.lastError =
+					outcome.failed === 1
+						? '1 cambio sin sincronizar'
+						: `${outcome.failed} cambios sin sincronizar`;
+				this.lastDetail = outcome.error ?? null;
+			} else if (rejected > 0) {
+				// Shown once: the change was undone locally and will not retry.
+				this.lastError =
+					rejected === 1
+						? 'El servidor rechazó 1 cambio y se ha deshecho'
+						: `El servidor rechazó ${rejected} cambios y se han deshecho`;
+				this.lastDetail = outcome.rejectedError ?? null;
+			} else {
+				this.lastError = null;
+				this.lastDetail = null;
+			}
 			if (outcome.online) this.lastSyncAt = new Date().toISOString();
 			this.status = this.lastError ? 'error' : 'idle';
 		} catch (error) {

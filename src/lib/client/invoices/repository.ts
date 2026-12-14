@@ -151,6 +151,17 @@ export function watchInvoicesOverview() {
 	});
 }
 
+/**
+ * Every invoice number ever assigned, deleted invoices included. A deleted
+ * invoice keeps its number (it is `unique` on the server and was already
+ * handed to a customer), so the next number must count it too.
+ */
+export function watchInvoiceNumbers() {
+	return liveQuery<(string | null)[]>(async () =>
+		(await invoicesTable.toArray()).map((row) => row.number)
+	);
+}
+
 /** One invoice and its live lines, for the form and the PDF. */
 export function watchInvoice(invoiceId: string) {
 	return liveQuery<InvoiceDetailResult>(async () => {
@@ -254,11 +265,18 @@ async function replaceLines(invoiceId: string, lines: InvoiceLineInput[], now: s
  */
 export async function saveInvoice(
 	input: InvoiceInput,
-	options: { id?: string | null; status?: InvoiceStatus } = {}
+	options: { id?: string | null } = {}
 ): Promise<Invoice> {
 	const now = new Date().toISOString();
 	const id = options.id ?? uuid();
 	const existing = options.id ? await invoicesTable.get(options.id) : undefined;
+	// An id that is not in Dexie is not a new draft: it may be an issued
+	// invoice this device has not pulled yet, and an upsert would overwrite it.
+	if (options.id && !existing) {
+		throw new Error(
+			'La factura no está disponible en este dispositivo. Sincroniza y vuelve a abrirla.'
+		);
+	}
 	if (existing?.deleted_at) throw new Error('La factura está eliminada.');
 	if (existing?.status === 'issued') throw new Error('Una factura emitida no se puede modificar.');
 
@@ -269,7 +287,8 @@ export async function saveInvoice(
 	const row: InvoiceRow = {
 		id,
 		number,
-		status: options.status ?? existing?.status ?? 'draft',
+		// Only `issueInvoice()` may issue: it is the one path that assigns a number.
+		status: 'draft',
 		order_id: input.orderId ?? null,
 		customer_id: input.customerId ?? null,
 		customer_name: input.customerName,
@@ -333,6 +352,27 @@ export async function issueInvoice(invoiceId: string): Promise<Invoice> {
 	});
 
 	return toInvoice({ ...row, status: 'issued', number, updated_at: now });
+}
+
+/**
+ * Delete an invoice, draft or issued. Soft delete, like every synced table:
+ * the row disappears everywhere, its number is never reused, and the audit
+ * log keeps who deleted it. The lines stay attached to the tombstone (an
+ * issued invoice's lines cannot change), and every read skips them.
+ */
+export async function deleteInvoice(invoiceId: string): Promise<void> {
+	const row = await invoicesTable.get(invoiceId);
+	if (!row) throw new Error('La factura no existe en este dispositivo.');
+	if (row.deleted_at) return;
+
+	const now = new Date().toISOString();
+	await invoicesTable.update(invoiceId, { deleted_at: now, updated_at: now });
+	await enqueue({
+		entityId: invoiceId,
+		table: 'invoices',
+		op: 'update',
+		payload: { deleted_at: now }
+	});
 }
 
 const SETTINGS_KEY = 'tartaspaola.invoiceSettings';

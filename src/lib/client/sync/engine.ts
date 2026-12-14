@@ -46,6 +46,10 @@ export type SyncOutcome = {
 	online: boolean;
 	/** First server error encountered during push, if any. */
 	error?: string | null;
+	/** Writes the server refused for good; they were dropped and reverted locally. */
+	rejected?: number;
+	/** First permanent rejection message, if any. */
+	rejectedError?: string | null;
 };
 
 export type EnqueueInput = {
@@ -131,46 +135,58 @@ async function flushOnce(): Promise<SyncOutcome> {
 	const client = await getSupabaseClient();
 	if (!client) return { ...outcome, failed: pending.length };
 
-	// Group by table so each group is at most one round-trip per table.
-	const byTable = new Map<string, OutboxEntry[]>();
+	// Replay in the order the writes were queued (`++id`), across tables. The
+	// status index returns `failed` before `pending`, and grouping by table
+	// reorders dependent writes: an invoice issued offline would reach the
+	// server before its lines, which the issued-invoice guard then rejects.
+	pending.sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+
 	for (const entry of pending) {
-		const list = byTable.get(entry.table) ?? [];
-		list.push(entry);
-		byTable.set(entry.table, list);
-	}
+		if (entry.id === undefined) continue;
+		const target = client.from(entry.table) as unknown as MutationTarget;
 
-	for (const [table, entries] of byTable) {
-		const target = client.from(table) as unknown as MutationTarget;
+		if (entry.attempts >= MAX_ATTEMPTS) {
+			await db.sync_queue.update(entry.id, {
+				status: 'failed',
+				lastError: entry.lastError ?? 'demasiados intentos'
+			});
+			outcome.failed += 1;
+			if (!outcome.error) outcome.error = entry.lastError ?? 'demasiados intentos';
+			continue;
+		}
 
-		for (const entry of entries) {
-			if (entry.id === undefined) continue;
-
-			if (entry.attempts >= MAX_ATTEMPTS) {
-				await db.sync_queue.update(entry.id, {
-					status: 'failed',
-					lastError: entry.lastError ?? 'demasiados intentos'
-				});
-				outcome.failed += 1;
-				if (!outcome.error) outcome.error = entry.lastError ?? 'demasiados intentos';
-				continue;
-			}
-
-			try {
-				await db.sync_queue.update(entry.id, { status: 'in_flight' });
-				await applyMutation(target, entry);
-				await db.sync_queue.update(entry.id, { status: 'done', lastError: null });
-				outcome.pushed += 1;
+		try {
+			await db.sync_queue.update(entry.id, { status: 'in_flight' });
+			await applyMutation(target, entry);
+			await db.sync_queue.update(entry.id, { status: 'done', lastError: null });
+			outcome.pushed += 1;
+			outcome.online = true;
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			if (error instanceof ServerRejection) {
+				// Retrying cannot change the answer: set the write aside and put
+				// the server's version back in Dexie, so the screen shows what
+				// really exists instead of a change that will never land.
 				outcome.online = true;
-			} catch (error) {
-				const message = error instanceof Error ? error.message : String(error);
 				await db.sync_queue.update(entry.id, {
-					status: 'failed',
+					status: 'rejected',
 					attempts: entry.attempts + 1,
 					lastError: message
 				});
-				outcome.failed += 1;
-				if (!outcome.error) outcome.error = message;
+				await restoreFromServer(client, entry).catch((reason: unknown) =>
+					console.error('No se pudo restaurar la fila rechazada', reason)
+				);
+				outcome.rejected = (outcome.rejected ?? 0) + 1;
+				if (!outcome.rejectedError) outcome.rejectedError = message;
+				continue;
 			}
+			await db.sync_queue.update(entry.id, {
+				status: 'failed',
+				attempts: entry.attempts + 1,
+				lastError: message
+			});
+			outcome.failed += 1;
+			if (!outcome.error) outcome.error = message;
 		}
 	}
 
@@ -292,8 +308,42 @@ export async function syncNow(): Promise<SyncOutcome> {
 		pushed: pushed.pushed,
 		failed: pushed.failed,
 		online: pushed.online || pulled.online,
-		error: pushed.error ?? null
+		error: pushed.error ?? null,
+		rejected: pushed.rejected ?? 0,
+		rejectedError: pushed.rejectedError ?? null
 	};
+}
+
+/**
+ * Replace the local row with the server's after a rejected write. A row the
+ * server never stored (a rejected insert) is removed locally.
+ */
+async function restoreFromServer(client: SupabaseClient<Database>, entry: OutboxEntry) {
+	// Composite-key table materialised client-side; the next pull fixes it.
+	if (entry.table === 'stock_balances') return;
+	const store = (
+		db as unknown as Record<
+			string,
+			{ put: (row: unknown) => Promise<unknown>; delete: (key: string) => Promise<void> }
+		>
+	)[entry.table];
+	if (!store) return;
+
+	const query = client.from(entry.table as SyncedTableName) as unknown as {
+		select: (columns: string) => {
+			eq: (column: string, value: string) => { maybeSingle: () => Promise<unknown> };
+		};
+	};
+	const { data, error } = (await query
+		.select('*')
+		.eq('id', entry.entityId)
+		.maybeSingle()) as unknown as {
+		data: Record<string, unknown> | null;
+		error: { message: string } | null;
+	};
+	if (error) throw new Error(error.message);
+	if (data) await store.put(data);
+	else await store.delete(entry.entityId);
 }
 
 /** Reset exhausted outbox entries so a manual retry or reconnect pushes them again. */
@@ -308,7 +358,23 @@ export async function resetFailedOutbox(): Promise<number> {
 }
 
 /** Supabase resolves with `{ error }` instead of rejecting; never ignore it. */
-type MutationResult = { error?: { message?: string } | null } | null;
+type MutationResult = { error?: { message?: string; code?: string } | null } | null;
+
+/**
+ * A write PostgreSQL refused on its merits. Retrying sends the same row and
+ * gets the same answer, unlike a network or auth failure.
+ *
+ *  22xxx data exception · 23xxx integrity (unique, check, FK) ·
+ *  42501 RLS / privilege · P0001 `raise exception` in a guard trigger
+ */
+class ServerRejection extends Error {}
+
+function isPermanentRejection(code: string | undefined): boolean {
+	// Only 42501 from class 42: an undefined table or column (42P01, 42703)
+	// means the database is behind this app, and must stay retryable until
+	// the migration lands.
+	return code !== undefined && (/^(22|23|P0)/.test(code) || code === '42501');
+}
 
 /** Apply one outbox entry to Supabase. */
 async function applyMutation(target: MutationTarget, entry: OutboxEntry): Promise<void> {
@@ -348,7 +414,10 @@ async function applyMutation(target: MutationTarget, entry: OutboxEntry): Promis
 	// unchecked `await` would mark a rejected write as `done`. Throwing here
 	// leaves it in the outbox as `failed`, which the sync banner surfaces.
 	if (result?.error) {
-		throw new Error(result.error.message ?? 'Supabase rejected the write');
+		const message = result.error.message ?? 'Supabase rejected the write';
+		throw isPermanentRejection(result.error.code)
+			? new ServerRejection(message)
+			: new Error(message);
 	}
 }
 

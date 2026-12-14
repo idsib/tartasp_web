@@ -54,9 +54,12 @@
 		'Diciembre'
 	] as const;
 
-	const referenceToday = today();
-	const currentYear = Number.parseInt(referenceToday.slice(0, 4), 10);
-	const currentMonth = Number.parseInt(referenceToday.slice(5, 7), 10);
+	const initialToday = today();
+	// Refreshed when the tab regains focus: a tablet can keep this page open
+	// across midnight, and "current month" must follow the calendar.
+	let referenceToday = $state(initialToday);
+	const currentYear = $derived(Number.parseInt(referenceToday.slice(0, 4), 10));
+	const currentMonth = $derived(Number.parseInt(referenceToday.slice(5, 7), 10));
 
 	const canRead = $derived(data.user.permissions.includes('reports.read'));
 	const canWrite = $derived(data.user.permissions.includes('inventory.write'));
@@ -65,19 +68,19 @@
 	let loaded = $state(false);
 
 	// Dashboard period selector
-	let selectedYear = $state(currentYear);
-	let selectedMonth = $state(currentMonth);
+	let selectedYear = $state(Number.parseInt(initialToday.slice(0, 4), 10));
+	let selectedMonth = $state(Number.parseInt(initialToday.slice(5, 7), 10));
 
 	// History filters (stored as strings because <select> binds to strings)
-	let filterYear = $state(String(currentYear));
-	let filterMonth = $state(String(currentMonth));
+	let filterYear = $state(initialToday.slice(0, 4));
+	let filterMonth = $state(String(Number.parseInt(initialToday.slice(5, 7), 10)));
 	let filterSupplier = $state('all');
 
 	// Expense form state (shared for create & edit)
 	let editingId = $state<string | null>(null);
 	let supplierName = $state('');
 	let amountText = $state('');
-	let purchasedAt = $state(referenceToday);
+	let purchasedAt = $state(initialToday);
 	let formError = $state<string | null>(null);
 	let formNotice = $state<string | null>(null);
 	let saving = $state(false);
@@ -102,6 +105,18 @@
 
 		void sync.sync();
 		return () => subscription.unsubscribe();
+	});
+
+	$effect(() => {
+		const refreshToday = () => {
+			if (document.visibilityState === 'visible') referenceToday = today();
+		};
+		document.addEventListener('visibilitychange', refreshToday);
+		window.addEventListener('focus', refreshToday);
+		return () => {
+			document.removeEventListener('visibilitychange', refreshToday);
+			window.removeEventListener('focus', refreshToday);
+		};
 	});
 
 	const orders = $derived(snapshot?.orders ?? []);
@@ -164,6 +179,7 @@
 		editingId = null;
 		supplierName = '';
 		amountText = '';
+		referenceToday = today();
 		purchasedAt = referenceToday;
 		formError = null;
 	}
@@ -256,7 +272,7 @@
 
 <TopBar title="Gastos" />
 
-<main class="mx-auto max-w-2xl px-4 py-5 pb-28">
+<main class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl">
 	{#if !canRead}
 		<EmptyState description="Pide a un administrador que active el permiso correspondiente.">
 			Sin acceso a gastos y beneficios

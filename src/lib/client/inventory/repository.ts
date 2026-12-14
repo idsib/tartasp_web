@@ -283,7 +283,7 @@ export async function deleteStockMovement(movementId: string): Promise<void> {
 	}
 
 	const now = new Date().toISOString();
-	const queued = await db.sync_queue.where('entity_id').equals(movementId).toArray();
+	const queued = await db.sync_queue.where('entityId').equals(movementId).toArray();
 	const pendingInsert = queued.find((entry) => entry.op === 'insert' && entry.status === 'pending');
 
 	if (pendingInsert) {

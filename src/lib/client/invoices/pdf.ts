@@ -264,7 +264,7 @@ function drawPageNumber(doc: Doc, page: number, pages: number) {
 	doc.text(`Pág. ${page} de ${pages}`, 196, 288, { align: 'right' });
 }
 
-async function logoDataUrl(): Promise<string | null> {
+async function fetchLogoDataUrl(): Promise<string | null> {
 	try {
 		const response = await fetch('/invoice-logo.png');
 		if (!response.ok) return null;
@@ -280,13 +280,109 @@ async function logoDataUrl(): Promise<string | null> {
 	}
 }
 
-/** Build the PDF and hand it to the browser as a download. */
+type JsPdfModule = { jsPDF: typeof JsPdf };
+
+let jsPdfModule: Promise<JsPdfModule> | null = null;
+let logoPromise: Promise<string | null> | null = null;
+
+function loadJsPdf(): Promise<JsPdfModule> {
+	jsPdfModule ??= import('jspdf').catch((error: unknown) => {
+		jsPdfModule = null; // offline first load: let the next attempt retry
+		throw error;
+	});
+	return jsPdfModule;
+}
+
+function logoDataUrl(): Promise<string | null> {
+	logoPromise ??= fetchLogoDataUrl().then((logo) => {
+		if (logo === null) logoPromise = null;
+		return logo;
+	});
+	return logoPromise;
+}
+
+/**
+ * Load jsPDF and the logo ahead of the click. iOS only lets a page share or
+ * download a file shortly after the user's tap; with both cached, building
+ * the PDF no longer waits on the network and stays inside that window.
+ */
+export function preloadInvoicePdf(): void {
+	void loadJsPdf().catch(() => undefined);
+	void logoDataUrl();
+}
+
+/** How the PDF reached the user. */
+export type PdfDelivery = 'downloaded' | 'shared' | 'cancelled' | 'needs-tap';
+
+function isIos(): boolean {
+	const nav = navigator as Navigator & { standalone?: boolean };
+	return (
+		/iPad|iPhone|iPod/.test(nav.userAgent) ||
+		// iPadOS reports itself as a Mac; touch points give it away.
+		(nav.platform === 'MacIntel' && nav.maxTouchPoints > 1)
+	);
+}
+
+function isStandalone(): boolean {
+	const nav = navigator as Navigator & { standalone?: boolean };
+	return nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+}
+
+function saveWithLink(blob: Blob, fileName: string): void {
+	const url = URL.createObjectURL(blob);
+	const link = document.createElement('a');
+	link.href = url;
+	link.download = fileName;
+	link.rel = 'noopener';
+	link.style.display = 'none';
+	document.body.append(link);
+	link.click();
+	link.remove();
+	// Revoking at once cancels the download in Safari and Firefox.
+	window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
+ * Hand a PDF to the user in the way each platform supports.
+ *
+ * - iPhone / iPad: the share sheet ("Guardar en Archivos", AirDrop, Mail…).
+ *   A blob link there opens a full-screen viewer, and in the home-screen app
+ *   it has no way back to the app.
+ * - Everything else (Android, Windows, macOS, Linux): a regular download.
+ */
+export async function deliverPdf(
+	blob: Blob,
+	fileName: string,
+	title: string
+): Promise<PdfDelivery> {
+	if (isIos()) {
+		const file = new File([blob], fileName, { type: 'application/pdf' });
+		if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+			try {
+				await navigator.share({ files: [file], title });
+				return 'shared';
+			} catch (error) {
+				const name = error instanceof DOMException ? error.name : '';
+				if (name === 'AbortError') return 'cancelled';
+				// NotAllowedError: the tap is too old. In the home-screen app a
+				// link would trap the user in the viewer, so ask for a new tap.
+				if (name === 'NotAllowedError' && isStandalone()) return 'needs-tap';
+				if (name !== 'NotAllowedError') throw error;
+			}
+		}
+	}
+
+	saveWithLink(blob, fileName);
+	return 'downloaded';
+}
+
+/** Build the PDF and hand it to the user (download or share sheet). */
 export async function downloadInvoicePdf(
 	invoice: Invoice,
 	lines: readonly InvoiceLine[],
 	settings: InvoiceSettings
-): Promise<void> {
-	const { jsPDF } = await import('jspdf');
+): Promise<PdfDelivery> {
+	const { jsPDF } = await loadJsPdf();
 	const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 	doc.setProperties({
 		title: `Factura ${invoice.number ?? 'borrador'}`,
@@ -323,5 +419,6 @@ export async function downloadInvoicePdf(
 		}
 	}
 
-	doc.save(invoiceFileName(invoice));
+	const blob = doc.output('blob');
+	return deliverPdf(blob, invoiceFileName(invoice), `Factura ${invoice.number ?? 'borrador'}`);
 }
