@@ -23,10 +23,17 @@
 			} catch (e) {}
 		</script>
 		<!-- PWA: installable, standalone -->
-		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="Tartas Paola" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-		<link rel="apple-touch-icon" href="%sveltekit.assets%/icons/icon-192.png" />
+		<link
+			rel="apple-touch-icon"
+			type="image/png"
+			sizes="180x180"
+			href="/icons/paola-apple-180.png"
+		/>
 		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
 		%sveltekit.head%
 	</head>
