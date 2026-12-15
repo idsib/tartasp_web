@@ -6,7 +6,7 @@ import type { Actions } from './$types';
 /**
  * Create an order.
  *
- * Server-side on purpose: the document code is gap-free (`next_code()`), the
+ * Server-side on purpose: the document code is assigned by the server, the
  * totals are computed by PostgreSQL triggers, and every row must pass RLS. The
  * client form posts one JSON payload so the action validates the exact shape
  * the UI built, with the same zod schema the UI uses.
@@ -95,41 +95,54 @@ export const actions: Actions = {
 			});
 		}
 
-		// Any failure below leaves a half-written order behind: remove it.
-		const cleanup = async () => {
-			await supabase.from('orders').delete().eq('id', order.id);
+		// A failure below has to remove the header, but a sales user may create
+		// orders without being allowed to delete them. Soft-delete when possible,
+		// otherwise cancel the row so it is never left as a live empty order.
+		const canCancel = session.profile?.role?.permissions?.includes('orders.cancel') ?? false;
+		const cleanup = async (): Promise<string | null> => {
+			const patch = canCancel
+				? { deleted_at: new Date().toISOString() }
+				: { status: 'cancelled' as const };
+			const { error } = await supabase.from('orders').update(patch).eq('id', order.id);
+			return error?.message ?? null;
 		};
 
-		// --- Lines -------------------------------------------------------------
-		for (const { line, productId } of resolvedLines) {
-			const name = line.description.trim();
-			const { error: lineError } = await supabase.from('order_lines').insert({
-				order_id: order.id,
-				product_id: productId,
-				description: name,
-				quantity: line.quantity,
-				unit_price: line.unitPrice,
-				discount_percent: line.discountPercent,
-				notes: line.notes?.trim() || null
+		// shortcut: header, lines and payments are three requests, not one
+		// transaction. Lines and payments are bulk inserts so neither is partial;
+		// a failure annuls the header. Move to a create_order RPC if creation ever
+		// needs all-or-nothing.
+		const lines = resolvedLines.map(({ line, productId }) => ({
+			order_id: order.id,
+			product_id: productId,
+			description: line.description.trim(),
+			quantity: line.quantity,
+			unit_price: line.unitPrice,
+			discount_percent: line.discountPercent,
+			notes: line.notes?.trim() || null
+		}));
+		const { error: lineError } = await supabase.from('order_lines').insert(lines);
+		if (lineError) {
+			const cleanupError = await cleanup();
+			return fail(400, {
+				error: `No se pudieron guardar las líneas: ${lineError.message}${cleanupError ? `. El pedido incompleto no se pudo anular: ${cleanupError}` : ''}`
 			});
-			if (lineError) {
-				await cleanup();
-				return fail(400, { error: `No se pudo guardar la línea "${name}": ${lineError.message}` });
-			}
 		}
 
-		// --- Payments -----------------------------------------------------------
-		for (const payment of input.payments) {
-			const { error } = await supabase.from('payments').insert({
-				order_id: order.id,
-				amount: payment.amount,
-				method: payment.method,
-				reference: payment.reference?.trim() || null,
-				recorded_by: session.user.id
-			});
+		if (input.payments.length > 0) {
+			const { error } = await supabase.from('payments').insert(
+				input.payments.map((payment) => ({
+					order_id: order.id,
+					amount: payment.amount,
+					method: payment.method,
+					reference: payment.reference?.trim() || null,
+					recorded_by: session.user.id
+				}))
+			);
 			if (error) {
-				await cleanup();
-				return fail(400, { error: `No se pudo registrar el cobro: ${error.message}` });
+				const cleanupError = await cleanup();
+				return fail(400, {
+					error: `No se pudo registrar el cobro: ${error.message}${cleanupError ? `. El pedido quedó sin anular: ${cleanupError}` : ''}`
+				});
 			}
 		}
 
