@@ -79,7 +79,6 @@
 			bind:value
 			class="h-11 w-full rounded-xl border px-3 text-base transition-colors duration-[--duration-fast]
 				{type === 'search' ? 'pl-9' : ''}
-				{type === 'date' ? 'text-center' : ''}
 				{invalid
 				? 'border-status-danger focus:border-status-danger'
 				: 'border-cream-300 focus:border-brand-500 dark:border-chocolate-300/70 dark:focus:border-brand-400'}

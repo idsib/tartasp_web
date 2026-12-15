@@ -303,7 +303,7 @@
 						<Input
 							label="Supermercado/Proveedor"
 							name="supplierName"
-							placeholder="Ej. Mercadona, Lidl…"
+							placeholder="Ej. Mercadona…"
 							list="expense-suppliers-datalist"
 							required
 							bind:value={supplierName}

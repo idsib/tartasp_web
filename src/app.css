@@ -164,15 +164,16 @@
 	--glass-header-border: rgba(255, 255, 255, 0.09);
 }
 
+input[type='date']::-webkit-datetime-edit {
+	display: flex;
+	justify-content: flex-start;
+}
+
 html {
 	/* Prevent iOS from zooming on input focus (inputs are >= 16px anyway). */
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
 	scroll-behavior: smooth;
-}
-
-input[type='date']::-webkit-date-and-time-value {
-	text-align: center;
 }
 
 body {
@@ -385,7 +386,7 @@ input[type='date'] {
 	-webkit-appearance: none;
 	appearance: none;
 	display: block;
-	line-height: normal;
+	line-height: 1.5rem;
 }
 input[type='date']::-webkit-date-and-time-value {
 	min-height: 1.5em;
