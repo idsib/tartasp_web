@@ -151,14 +151,10 @@ export function watchInvoicesOverview() {
 	});
 }
 
-/**
- * Every invoice number ever assigned, deleted invoices included. A deleted
- * invoice keeps its number (it is `unique` on the server and was already
- * handed to a customer), so the next number must count it too.
- */
+/** Numbers taken by live invoices. Deleted ones free their number. */
 export function watchInvoiceNumbers() {
 	return liveQuery<(string | null)[]>(async () =>
-		(await invoicesTable.toArray()).map((row) => row.number)
+		(await invoicesTable.toArray()).filter((row) => !row.deleted_at).map((row) => row.number)
 	);
 }
 
@@ -339,7 +335,7 @@ export async function issueInvoice(invoiceId: string): Promise<Invoice> {
 	const number =
 		row.number ??
 		nextInvoiceNumber(
-			(await invoicesTable.toArray()).map((item) => item.number),
+			(await invoicesTable.toArray()).filter((item) => !item.deleted_at).map((item) => item.number),
 			year
 		);
 
@@ -356,9 +352,10 @@ export async function issueInvoice(invoiceId: string): Promise<Invoice> {
 
 /**
  * Delete an invoice, draft or issued. Soft delete, like every synced table:
- * the row disappears everywhere, its number is never reused, and the audit
- * log keeps who deleted it. The lines stay attached to the tombstone (an
- * issued invoice's lines cannot change), and every read skips them.
+ * the row disappears everywhere, its number is free again for the next
+ * invoice, and the audit log keeps who deleted it. The lines stay attached to
+ * the tombstone (an issued invoice's lines cannot change), and every read
+ * skips them.
  */
 export async function deleteInvoice(invoiceId: string): Promise<void> {
 	const row = await invoicesTable.get(invoiceId);

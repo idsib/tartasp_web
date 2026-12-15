@@ -62,11 +62,13 @@ describe('invoice numbering', () => {
 		expect(parseInvoiceNumber(null)).toBeNull();
 	});
 
-	it('continues the highest sequence of the same year only', () => {
+	it('fills the lowest free sequence of the same year only', () => {
 		const existing = ['F-2026/002', 'F-2026/010', 'F-2025/099', null, 'F-2026/003'];
-		expect(nextInvoiceNumber(existing, 2026)).toBe('F-2026/011');
+		expect(nextInvoiceNumber(existing, 2026)).toBe('F-2026/001');
 		expect(nextInvoiceNumber(existing, 2027)).toBe('F-2027/001');
 		expect(nextInvoiceNumber([], 2026)).toBe('F-2026/001');
+		expect(nextInvoiceNumber(['F-2026/001', 'F-2026/003'], 2026)).toBe('F-2026/002');
+		expect(nextInvoiceNumber(['F-2026/001', 'F-2026/002'], 2026)).toBe('F-2026/003');
 	});
 });
 

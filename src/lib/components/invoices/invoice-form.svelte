@@ -383,7 +383,7 @@
 
 	const deleteDescription = $derived(
 		isIssued
-			? `${number ? `Factura ${number}` : 'Factura'} de ${customerName}. Desaparecerá de la app en todos los dispositivos y su número no se volverá a usar. Si ya la enviaste al cliente, tenlo en cuenta.`
+			? `${number ? `Factura ${number}` : 'Factura'} de ${customerName}. Desaparecerá de la app en todos los dispositivos y su número volverá a estar libre para la siguiente factura. Si ya la enviaste al cliente, tenlo en cuenta.`
 			: `Borrador de ${customerName || 'factura sin cliente'}. Desaparecerá de la app en todos los dispositivos.`
 	);
 
@@ -598,7 +598,7 @@
 								disabled={readonly}
 								bind:value={line.description}
 							/>
-							<div class="grid grid-cols-2 gap-2.5">
+							<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
 								<Input label="Albarán" disabled={readonly} bind:value={line.deliveryNote} />
 								<Input label="Fecha" type="date" disabled={readonly} bind:value={line.lineDate} />
 								<Input

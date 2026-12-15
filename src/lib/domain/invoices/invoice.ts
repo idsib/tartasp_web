@@ -115,7 +115,10 @@ export function parseInvoiceNumber(
 }
 
 /**
- * Next correlative number for a year: `F-2026/001`.
+ * Next free number for a year: `F-2026/001`.
+ *
+ * Deleted invoices are not passed in, so the gap they leave is filled again:
+ * after deleting 001, the next invoice is 001.
  *
  * shortcut: computed from the invoices cached on this device. Two devices
  * issuing the same second can pick the same number; the UNIQUE index rejects
@@ -126,12 +129,14 @@ export function nextInvoiceNumber(
 	existingNumbers: readonly (string | null)[],
 	year: number
 ): string {
-	let highest = 0;
+	const used = new Set<number>();
 	for (const number of existingNumbers) {
 		const parsed = parseInvoiceNumber(number);
-		if (parsed?.year === year) highest = Math.max(highest, parsed.sequence);
+		if (parsed?.year === year) used.add(parsed.sequence);
 	}
-	return `F-${year}/${String(highest + 1).padStart(3, '0')}`;
+	let sequence = 1;
+	while (used.has(sequence)) sequence++;
+	return `F-${year}/${String(sequence).padStart(3, '0')}`;
 }
 
 /** Filesystem-safe download name, e.g. `Factura-F-2026-001-Empresa.pdf`. */
