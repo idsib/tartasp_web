@@ -1,126 +1,123 @@
 # Tartas Paola
 
-Gestión empresarial para una pastelería: inventario, pedidos, producción y
-personal. App instalable (PWA) pensada para tabletas y móviles, con soporte
-para trabajar **sin conexión** en la cocina o el almacén.
+<p align="center">
+  <img src="static/invoice-logo.png" alt="Logo de Repostería Paola Catering" width="180">
+</p>
+
+**Gestión diaria para una pastelería**, optimizada para móviles y tabletas. Es
+una PWA instalable que permite consultar y registrar datos incluso cuando no
+hay conexión; los cambios se sincronizan al volver la red.
+
+## Funcionalidades
+
+- **Inicio:** resumen del día y acceso rápido a pedidos y calendario.
+- **Pedidos:** crear y editar pedidos, gestionar los datos del cliente, añadir
+  líneas y cobros, y consultar el estado y la fecha de entrega.
+- **Calendario:** vistas mensual, semanal y diaria para consultar entregas.
+- **Facturas:** crear facturas manuales o desde pedidos de empresa, aplicar IVA,
+  emitirlas como documentos de solo lectura y descargar el PDF.
+- **Gastos y beneficios:** registrar gastos y consultar resúmenes por mes, año y
+  proveedor junto con los cobros de pedidos.
+- **Trabajo sin conexión:** las lecturas se guardan en IndexedDB y los cambios
+  pendientes se ponen en cola para sincronizar. Al cerrar sesión se borra la
+  copia local del dispositivo.
 
 ## Stack
 
-| Capa          | Tecnología                                            |
-| ------------- | ----------------------------------------------------- |
-| Framework     | SvelteKit 3 (Svelte 5 runes), TypeScript              |
-| Estilos       | Tailwind CSS 4 (CSS-first, `@theme`)                  |
-| Base de datos | PostgreSQL vía Supabase (RLS en todas las tablas)     |
-| Offline       | Service worker nativo de Kit + Dexie (IndexedDB)      |
-| Validación    | Zod 4, compartido entre cliente y servidor            |
-| Calidad       | Vitest, Playwright, ESLint 10, Prettier, svelte-check |
-
-## Estado
-
-Implementados: pedidos (alta, edición y baja lógica), clientes, catálogo,
-inventario (ingredientes, movimientos y saldos) y sincronización offline.
-Producción, personal y nóminas siguen siendo esqueletos con estados vacíos
-honestos.
-
-**Todo el pipeline está en verde**:
-
-- `bun run check` — 0 errores, 0 warnings
-- `bun run lint` — prettier + eslint limpios
-- `bun run test` — 25 tests unitarios
-- `bun run build` — build de producción OK
-- `bunx playwright test` — 12 tests E2E (incluye registro del service worker)
+| Capa                 | Tecnología                                          |
+| -------------------- | --------------------------------------------------- |
+| Aplicación           | SvelteKit 3, Svelte 5, TypeScript                   |
+| Estilos              | Tailwind CSS 4                                      |
+| Base de datos        | PostgreSQL en Supabase, protegida con RLS           |
+| Sincronización local | Service worker de Kit y Dexie (IndexedDB)           |
+| Validación           | Zod 4, compartido entre cliente y servidor          |
+| Calidad              | Vitest, Playwright, ESLint, Prettier y svelte-check |
 
 ## Puesta en marcha
 
 ```bash
 bun install
-
-# 1. Variables de entorno (no se inventan credenciales: la app no arranca sin ellas)
 cp .env.example .env
-#    Rellena PUBLIC_SUPABASE_URL y PUBLIC_SUPABASE_ANON_KEY desde
-#    Supabase -> Project Settings -> API.
+```
 
-# 2. Base de datos local (opcional, requiere Docker)
-bun run db:start && bun run db:reset   # aplica migraciones + seed
+Configura en .env PUBLIC_SUPABASE_URL y PUBLIC_SUPABASE_ANON_KEY desde
+Supabase → Project Settings → API. No pongas claves de servicio en el cliente.
 
-# 3. Desarrollo
+```bash
+# Desarrollo
 bun run dev
 
-# 4. Verificación completa
+# Verificaciones
 bun run check && bun run lint && bun run test && bun run build
 ```
 
-### Regenerar tipos de la base de datos
+### Base de datos local (opcional)
 
-Los tipos en `src/lib/server/supabase/database.types.ts` están escritos a mano
-como marcador de posición y se regeneran desde PostgreSQL con:
+Requiere Docker y Supabase CLI:
 
 ```bash
-bun run db:types
+bun run db:start && bun run db:reset
 ```
+
+El reset aplica las migraciones y carga los datos de prueba. No lo ejecutes
+contra producción.
 
 ### Tests E2E
 
-Los tests E2E crean filas reales (clientes, pedidos e ingredientes con el
-prefijo `E2E`), así que apúntalos a un proyecto de pruebas, no al de producción.
-Los flujos autenticados se saltan por defecto: actívalos con `E2E_AUTH=1`.
+Los tests E2E escriben filas con el prefijo E2E; usa un proyecto de pruebas,
+**nunca producción**. Los flujos autenticados se omiten por defecto. Para
+activarlos, configura E2E_AUTH=1, E2E_EMAIL y E2E_PASSWORD.
 
 ```bash
-# El servidor de desarrollo compila las rutas bajo demanda y con 4 workers en
-# paralelo provoca timeouts; el build de producción es mucho más estable.
 bun run build
 bunx vite preview --port 4173 --host 127.0.0.1 &
-
 E2E_AUTH=1 E2E_BASE_URL=http://127.0.0.1:4173 bunx playwright test
 ```
 
-`E2E_EMAIL` y `E2E_PASSWORD` permiten usar otro usuario que el de pruebas por
-defecto (`test@tartaspaola.com`).
-
 ## Estructura
 
-```
+```text
 src/
-  app.css                  # Tailwind v4: tokens de diseño (@theme)
-  env.ts                   # Variables de entorno (defineEnvVars, validadas)
-  params.ts                # Matchers de parámetros de ruta (uuid, isodate…)
-  service-worker/          # Service worker nativo de Kit 3 (offline shell)
+  app.css                  # Tokens de diseño y estilos globales
+  service-worker/          # Caché de recursos estáticos
   lib/
-    core/                  # TypeScript puro: money, units, dates, ids, result
-    domain/                # Entidades y reglas de negocio (inventory, catalog,
-                           #   orders, production, workers)
-    schemas/               # Zod: validación compartida cliente/servidor
-    server/                # Solo servidor: hooks, Supabase, tipos de BD
-    client/                # Solo navegador: Dexie, motor de sync, cliente Supabase
-    stores/                # Estado reactivo con runes (.svelte.ts)
-    components/            # UI (ui/), datos (data/), layout (layout/)
+    core/                  # Utilidades puras: dinero, fechas e identificadores
+    domain/                # Reglas de negocio
+    schemas/               # Validación compartida
+    server/                # Supabase y código exclusivo del servidor
+    client/                # Dexie, cola de sincronización y Supabase web
+    stores/                # Estado reactivo
+    components/            # UI y componentes de cada área
   routes/
-    (auth)/login           # Acceso con email+password (Supabase Auth)
-    (app)/dashboard|orders|inventory|production|workers
+    (auth)/login           # Inicio de sesión
+    (app)/dashboard        # Resumen
+    (app)/orders           # Pedidos
+    (app)/calendar         # Calendario de entregas
+    (app)/invoices         # Facturas
+    (app)/expenses         # Gastos y beneficios
     api/health             # Healthcheck
-    +error.svelte
 supabase/
-  migrations/              # 17 migraciones SQL: la fuente de verdad del esquema
-  seed.sql                 # Datos mínimos (almacén, mermas, settings)
+  migrations/              # Esquema y cambios de base de datos
+  seed.sql                 # Datos locales de prueba
 ```
 
 ## Decisiones de arquitectura
 
-En resumen (detalle en `docs/architecture.md` y ADRs en `docs/adr/`):
+- El dinero se guarda como enteros en céntimos.
+- Los cambios offline usan una cola local; PostgreSQL es la fuente de verdad.
+- Cada tabla sincronizada mantiene un cursor (updated_at, id) para continuar
+  la descarga sin perder filas con la misma marca temporal.
+- Los permisos se aplican en PostgreSQL mediante Row Level Security (RLS).
+- Los pedidos y las facturas emitidas tienen reglas de estado y edición también
+  verificadas en la base de datos.
 
-- **Dinero en unidades enteras menores** (céntimos) en todo el sistema.
-  `src/lib/core/money.ts` lo hace imposible de incumplir.
-- **Inventario como libro contable**: `stock_movements` es append-only, los
-  saldos (`stock_balances`) los mantienen triggers de PostgreSQL.
-- **Recetas versionadas**: un pedido conserva la versión con la que se cotizó.
-- **Máquina de estados de pedidos** en dos sitios: `canTransition()` en TS y un
-  trigger en PG que espeja las mismas reglas.
-- **Offline = cache de lecturas + cola de escrituras** (patrón outbox con
-  Dexie), resolución de conflictos por `updated_at`.
-- **RLS en todas las tablas**, con el helper `has_permission()` (SECURITY
-  DEFINER) como única fuente de permisos.
+Más detalle: [docs/architecture.md](docs/architecture.md) y
+[docs/adr/](docs/adr/).
 
-## Documentación
+### Regenerar tipos de la base de datos
 
-- [`docs/architecture.md`](docs/architecture.md) — visión general de capas
-- [`docs/adr/`](docs/adr/) — decisiones de arquitectura (ADRs)
+Los tipos de Supabase se regeneran desde la base local:
+
+```bash
+bun run db:types
+```
