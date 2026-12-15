@@ -175,8 +175,7 @@
 
 	{#if quickActions.length > 0}
 		<nav aria-label="Accesos rápidos" class="mb-6">
-			<h2 class="mb-2 text-sm font-semibold text-chocolate-800">Accesos rápidos</h2>
-			<ul class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+			<ul class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefs are resolved in the script -->
 				{#each quickActions as action (action.label)}
 					<li>
@@ -197,26 +196,36 @@
 	{/if}
 
 	<section class="mb-6" aria-label="Resumen del negocio">
-		<h2 class="mb-2 text-sm font-semibold text-chocolate-800">Resumen del negocio</h2>
 		{#if !loaded}
 			<p class="py-6 text-center text-sm text-chocolate-500">Cargando resumen…</p>
 		{:else}
-			<ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+			<ul class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
 				{#each kpis as kpi (kpi.label)}
-					<li>
-						<a href={resolve(kpi.route)} class="surface-card surface-card-interactive block p-4">
-							<div class="flex items-start justify-between gap-2">
-								<p class="text-xs font-medium text-chocolate-500">{kpi.label}</p>
-								<span
-									class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg {kpi.iconTone}"
+					<li class="min-w-0">
+						<a
+							href={resolve(kpi.route)}
+							class="surface-card surface-card-interactive block h-full min-w-0 p-3 sm:p-4"
+						>
+							<div class="flex items-start justify-between gap-1.5 sm:gap-2">
+								<p
+									class="min-w-0 text-[11px] leading-tight font-medium text-chocolate-500 sm:text-xs"
 								>
-									<Icon name={kpi.icon} class="size-4" />
+									{kpi.label}
+								</p>
+								<span
+									class="inline-flex size-6 shrink-0 items-center justify-center rounded-lg sm:size-7 {kpi.iconTone}"
+								>
+									<Icon name={kpi.icon} class="size-3.5 sm:size-4" />
 								</span>
 							</div>
-							<p class="mt-1.5 text-2xl font-bold tracking-tight tabular-nums {kpi.valueTone}">
+							<p
+								class="mt-1.5 text-[clamp(1rem,4.5vw,1.5rem)] leading-tight font-bold tracking-tight break-words tabular-nums {kpi.valueTone}"
+							>
 								{kpi.value}
 							</p>
-							<p class="mt-0.5 text-xs {kpi.hintTone}">{kpi.hint}</p>
+							<p class="mt-1 text-[11px] leading-tight break-words sm:text-xs {kpi.hintTone}">
+								{kpi.hint}
+							</p>
 						</a>
 					</li>
 				{/each}
