@@ -165,17 +165,17 @@
 
 <TopBar title="Inicio" />
 
-<main class="mx-auto max-w-3xl px-4 py-5 pb-28 sm:px-5 sm:py-6 lg:max-w-7xl">
-	<div class="mb-4 min-w-0 sm:mb-5">
+<main class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl">
+	<div class="mb-4 min-w-0">
 		<p class="text-sm font-medium text-chocolate-500 capitalize">{todayLabel}</p>
-		<h2 class="truncate text-2xl font-bold tracking-tight text-chocolate-900 sm:text-3xl">
+		<h2 class="truncate text-2xl font-bold tracking-tight text-chocolate-900">
 			Hola, {data.user.fullName.split(' ')[0]}
 		</h2>
 	</div>
 
 	{#if quickActions.length > 0}
-		<nav aria-label="Accesos rápidos" class="mb-6 sm:mb-7">
-			<ul class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+		<nav aria-label="Accesos rápidos" class="mb-6">
+			<ul class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefs are resolved in the script -->
 				{#each quickActions as action (action.label)}
 					<li>
@@ -199,33 +199,31 @@
 		{#if !loaded}
 			<p class="py-6 text-center text-sm text-chocolate-500">Cargando resumen…</p>
 		{:else}
-			<ul class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+			<ul class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
 				{#each kpis as kpi (kpi.label)}
 					<li class="min-w-0">
 						<a
 							href={resolve(kpi.route)}
-							class="surface-card surface-card-interactive block h-full min-w-0 p-3.5 sm:p-5"
+							class="surface-card surface-card-interactive block h-full min-w-0 p-3 sm:p-4"
 						>
 							<div class="flex items-start justify-between gap-1.5 sm:gap-2">
 								<p
-									class="min-w-0 text-[11px] leading-tight font-medium text-chocolate-500 sm:text-xs lg:text-sm"
+									class="min-w-0 text-[11px] leading-tight font-medium text-chocolate-500 sm:text-xs"
 								>
 									{kpi.label}
 								</p>
 								<span
-									class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-8 {kpi.iconTone}"
+									class="inline-flex size-6 shrink-0 items-center justify-center rounded-lg sm:size-7 {kpi.iconTone}"
 								>
-									<Icon name={kpi.icon} class="size-4 sm:size-[18px]" />
+									<Icon name={kpi.icon} class="size-3.5 sm:size-4" />
 								</span>
 							</div>
 							<p
-								class="mt-2 text-[clamp(1.05rem,4.4vw,1.75rem)] leading-tight font-bold tracking-tight break-words tabular-nums {kpi.valueTone}"
+								class="mt-1.5 text-[clamp(1rem,4.5vw,1.5rem)] leading-tight font-bold tracking-tight break-words tabular-nums {kpi.valueTone}"
 							>
 								{kpi.value}
 							</p>
-							<p
-								class="mt-1.5 text-[11px] leading-tight break-words sm:text-xs lg:text-sm {kpi.hintTone}"
-							>
+							<p class="mt-1 text-[11px] leading-tight break-words sm:text-xs {kpi.hintTone}">
 								{kpi.hint}
 							</p>
 						</a>

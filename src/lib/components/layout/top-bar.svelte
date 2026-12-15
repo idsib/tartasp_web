@@ -28,7 +28,9 @@
 	} = $props();
 
 	let menuOpen = $state(false);
+	let menuClosing = $state(false);
 	let menuRoot: HTMLElement | null = $state(null);
+	let closeTimer: number | undefined;
 
 	const lastSyncLabel = $derived(
 		sync.lastSyncAt
@@ -39,8 +41,22 @@
 			: 'Aún no se ha sincronizado en esta sesión'
 	);
 
+	function closeMenu() {
+		if (!menuOpen || menuClosing) return;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			menuOpen = false;
+			return;
+		}
+		menuClosing = true;
+		closeTimer = window.setTimeout(() => {
+			menuOpen = false;
+			menuClosing = false;
+			closeTimer = undefined;
+		}, 220);
+	}
+
 	function closeOnOutside(event: PointerEvent) {
-		if (menuOpen && menuRoot && !menuRoot.contains(event.target as Node)) menuOpen = false;
+		if (menuOpen && menuRoot && !menuRoot.contains(event.target as Node)) closeMenu();
 	}
 
 	async function signOut(event: SubmitEvent) {
@@ -64,7 +80,7 @@
 <svelte:window
 	onpointerdown={closeOnOutside}
 	onkeydown={(event) => {
-		if (event.key === 'Escape') menuOpen = false;
+		if (event.key === 'Escape') closeMenu();
 	}}
 />
 
@@ -110,20 +126,28 @@
 					aria-label="Menú de la cuenta"
 					aria-haspopup="menu"
 					aria-expanded={menuOpen}
-					onclick={() => (menuOpen = !menuOpen)}
+					onclick={() => {
+						if (menuOpen) closeMenu();
+						else {
+							window.clearTimeout(closeTimer);
+							closeTimer = undefined;
+							menuClosing = false;
+							menuOpen = true;
+						}
+					}}
 				>
 					<Icon name="user" class="size-[22px]" />
 				</button>
 
 				{#if menuOpen}
-					<div class="header-menu" role="menu" aria-label="Cuenta">
+					<div class="header-menu" class:closing={menuClosing} role="menu" aria-label="Cuenta">
 						<button
 							type="button"
 							role="menuitem"
 							class="header-menu-item"
 							onclick={() => {
 								theme.toggle();
-								menuOpen = false;
+								closeMenu();
 							}}
 						>
 							<Icon name={theme.mode === 'dark' ? 'sun' : 'moon'} class="size-5" />
