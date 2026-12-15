@@ -121,7 +121,10 @@
 							type="button"
 							role="menuitem"
 							class="header-menu-item"
-							onclick={() => theme.toggle()}
+							onclick={() => {
+								theme.toggle();
+								menuOpen = false;
+							}}
 						>
 							<Icon name={theme.mode === 'dark' ? 'sun' : 'moon'} class="size-5" />
 							<span class="flex-1 text-left">

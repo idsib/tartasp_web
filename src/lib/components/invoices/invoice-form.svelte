@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { goto, replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/ui/button.svelte';
@@ -78,19 +79,22 @@
 		};
 	}
 
-	let currentId = $state<string | null>(initialInvoice?.id ?? null);
-	let savedInvoice = $state<Invoice | null>(initialInvoice);
-	let number = $state<string | null>(initialInvoice?.number ?? null);
-	let orderId = $state<string | null>(initialInvoice?.orderId ?? null);
-	let customerId = $state<string | null>(initialInvoice?.customerId ?? null);
-	let customerName = $state(initialInvoice?.customerName ?? '');
-	let customerTaxId = $state(initialInvoice?.customerTaxId ?? '');
-	let customerAddress = $state(initialInvoice?.customerAddress ?? '');
-	let issuedAt = $state(initialInvoice?.issuedAt ?? today());
-	let shippingText = $state(centsToInput(initialInvoice?.shipping ?? 0));
-	let vatRateText = $state(String(initialInvoice?.vatRate ?? DEFAULT_INVOICE_VAT_RATE));
+	// Props only seed the editable copy; later prop changes must not overwrite edits.
+	const initial = untrack(() => ({ invoice: initialInvoice, lines: initialLines }));
+
+	let currentId = $state<string | null>(initial.invoice?.id ?? null);
+	let savedInvoice = $state<Invoice | null>(initial.invoice);
+	let number = $state<string | null>(initial.invoice?.number ?? null);
+	let orderId = $state<string | null>(initial.invoice?.orderId ?? null);
+	let customerId = $state<string | null>(initial.invoice?.customerId ?? null);
+	let customerName = $state(initial.invoice?.customerName ?? '');
+	let customerTaxId = $state(initial.invoice?.customerTaxId ?? '');
+	let customerAddress = $state(initial.invoice?.customerAddress ?? '');
+	let issuedAt = $state(initial.invoice?.issuedAt ?? today());
+	let shippingText = $state(centsToInput(initial.invoice?.shipping ?? 0));
+	let vatRateText = $state(String(initial.invoice?.vatRate ?? DEFAULT_INVOICE_VAT_RATE));
 	let lines = $state<LineDraft[]>(
-		initialLines.length > 0 ? initialLines.map((line) => lineDraft(line)) : [lineDraft()]
+		initial.lines.length > 0 ? initial.lines.map((line) => lineDraft(line)) : [lineDraft()]
 	);
 	let settings = $state(loadInvoiceSettings());
 
