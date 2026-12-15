@@ -652,7 +652,6 @@
 					<Input label="Email" name="issuerEmail" type="email" bind:value={settings.email} />
 					<Input label="CIF/NIF del emisor" name="issuerTaxId" bind:value={settings.taxId} />
 					<Input label="IBAN" name="issuerIban" bind:value={settings.iban} />
-					<Input label="Bizum" name="issuerBizum" bind:value={settings.bizum} />
 				</div>
 			</details>
 		{/if}

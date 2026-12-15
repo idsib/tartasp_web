@@ -257,7 +257,15 @@
 
 <TopBar title="Gastos" />
 
-<main class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl">
+<main
+	class="mx-auto max-w-2xl px-4 py-5 pb-28 lg:max-w-6xl"
+	data-swipe-locked={editingId ||
+		supplierName ||
+		amountText ||
+		purchasedAt !== initialToday ||
+		saving ||
+		undefined}
+>
 	{#if !canRead}
 		<EmptyState description="Pide a un administrador que active el permiso correspondiente.">
 			Sin acceso a gastos y beneficios

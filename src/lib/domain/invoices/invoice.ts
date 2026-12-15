@@ -60,23 +60,20 @@ export type InvoiceSettings = {
 	phone: string;
 	ownerName: string;
 	email: string;
-	/** Issuer's CIF/NIF printed in the invoice box; empty until configured. */
+	/** Issuer's CIF/NIF printed in the invoice box. */
 	taxId: string;
 	iban: string;
-	bizum: string;
 };
 
 /** Common Spanish pastry VAT; the form lets the user pick 0, 4, 10 or 21. */
 export const DEFAULT_INVOICE_VAT_RATE = 10;
 
 export const DEFAULT_INVOICE_SETTINGS: InvoiceSettings = {
-	phone: '',
-	// Provided by the owner. The rest stay empty until configured.
+	phone: '646245788',
 	ownerName: 'Sandra Camila Ojeda Cafferata',
-	email: '',
-	taxId: '',
-	iban: '',
-	bizum: ''
+	email: 'tartaspaolamadrid@gmail.com',
+	taxId: '02755167C',
+	iban: 'ES39 0081 0134 9500 0246 9052'
 };
 
 /** Rows that fit on an A4 page; shared by the live preview and the PDF. */

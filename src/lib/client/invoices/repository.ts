@@ -389,14 +389,13 @@ export function loadInvoiceSettings(): InvoiceSettings {
 			Record<keyof InvoiceSettings, unknown>
 		>;
 		const text = (value: unknown, fallback: string) =>
-			typeof value === 'string' ? value : fallback;
+			typeof value === 'string' && value.trim() ? value : fallback;
 		return {
 			phone: text(stored.phone, DEFAULT_INVOICE_SETTINGS.phone),
 			ownerName: text(stored.ownerName, DEFAULT_INVOICE_SETTINGS.ownerName),
 			email: text(stored.email, DEFAULT_INVOICE_SETTINGS.email),
 			taxId: text(stored.taxId, DEFAULT_INVOICE_SETTINGS.taxId),
-			iban: text(stored.iban, DEFAULT_INVOICE_SETTINGS.iban),
-			bizum: text(stored.bizum, DEFAULT_INVOICE_SETTINGS.bizum)
+			iban: text(stored.iban, DEFAULT_INVOICE_SETTINGS.iban)
 		};
 	} catch {
 		return { ...DEFAULT_INVOICE_SETTINGS };

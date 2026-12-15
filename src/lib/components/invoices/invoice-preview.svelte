@@ -163,16 +163,11 @@
 					<span>{amountInWords(totals.total)} ({formatMoney(totals.total)})</span>
 				</div>
 
-				{#if settings.iban || settings.bizum}
+				{#if settings.iban}
 					<div class="payment">
 						<span class="label">Formas de pago:</span>
 						<div class="payment-lines">
-							{#if settings.iban}
-								<p>Transferencia a la cuenta: {settings.iban}</p>
-							{/if}
-							{#if settings.bizum}
-								<p>Bizum al: {settings.bizum}</p>
-							{/if}
+							<p>Transferencia a la cuenta: {settings.iban}</p>
 						</div>
 						<span class="page-number">Pág. {pageIndex + 1} de {pages.length}</span>
 					</div>

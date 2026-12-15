@@ -1,20 +1,5 @@
-<script lang="ts">
-	/**
-	 * Floating Liquid Glass tab bar.
-	 *
-	 * One thumb-reachable capsule of frosted glass with a specular rim. The
-	 * active tab sits under a glass "lens" that slides between tabs on a
-	 * spring and stretches while it travels, so the eye follows the move
-	 * instead of seeing a jump. The bar lives in the app layout and is never
-	 * re-mounted on navigation, which is what lets the lens animate.
-	 *
-	 * Touch targets are the full quarter of the bar (60px tall), the active
-	 * state is carried by the lens, icon fill, color and weight together, and
-	 * every animation is dropped under `prefers-reduced-motion`.
-	 */
-	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
-	import Icon, { type IconName } from '#lib/components/ui/icon.svelte';
+<script module lang="ts">
+	import type { IconName } from '#lib/components/ui/icon.svelte';
 
 	type NavItem = {
 		href: 'dashboard' | 'orders' | 'expenses' | 'calendar';
@@ -23,7 +8,7 @@
 		match: (pathname: string) => boolean;
 	};
 
-	const items: NavItem[] = [
+	export const items: NavItem[] = [
 		{
 			href: 'dashboard',
 			label: 'Inicio',
@@ -50,6 +35,27 @@
 			match: (pathname) => pathname.startsWith('/calendar')
 		}
 	];
+</script>
+
+<script lang="ts">
+	/**
+	 * Floating Liquid Glass tab bar.
+	 *
+	 * One thumb-reachable capsule of frosted glass with a specular rim. The
+	 * active tab sits under a glass "lens" that slides between tabs on a
+	 * spring and stretches while it travels, so the eye follows the move
+	 * instead of seeing a jump. The bar lives in the app layout and is never
+	 * re-mounted on navigation, which is what lets the lens animate.
+	 *
+	 * Touch targets are the full quarter of the bar (60px tall), the active
+	 * state is carried by the lens, icon fill, color and weight together, and
+	 * every animation is dropped under `prefers-reduced-motion`.
+	 */
+	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
+	import Icon from '#lib/components/ui/icon.svelte';
+
+	let { progress = 0 }: { progress?: number } = $props();
 
 	const activeIndex = $derived(items.findIndex((item) => item.match(page.url.pathname)));
 
@@ -75,7 +81,11 @@
 	>
 		<div class="liquid-glass-sheen" aria-hidden="true"></div>
 
-		<ul class="relative grid grid-cols-4" style="--lens-index: {lensIndex}">
+		<ul
+			class="relative grid grid-cols-4"
+			class:tracking={progress !== 0}
+			style="--lens-index: {lensIndex + progress}"
+		>
 			<li
 				class="liquid-glass-lens-track"
 				aria-hidden="true"
@@ -98,7 +108,7 @@
 						onpointerleave={() => (pressedIndex = null)}
 						onpointercancel={() => (pressedIndex = null)}
 						class="liquid-glass-tab group flex h-[60px] flex-col items-center justify-center gap-[3px] rounded-full
-						       text-[11px] leading-none tracking-tight select-none
+						       text-xs leading-none tracking-tight select-none
 						       {active
 							? 'font-semibold text-brand-700 dark:text-brand-300'
 							: 'font-medium text-chocolate-700 hover:text-chocolate-900 dark:text-chocolate-600 dark:hover:text-chocolate-900'}"

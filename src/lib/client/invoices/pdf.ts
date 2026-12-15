@@ -236,21 +236,14 @@ function drawFooter(
 	doc.text(fit(doc, words, CONTENT_W - 18), 28, 269.8);
 
 	// Payment methods disappear when nothing is configured.
-	if (settings.iban || settings.bizum) {
+	if (settings.iban) {
 		doc.roundedRect(MARGIN_X, 275, CONTENT_W, 13.5, 1.5, 1.5);
 		doc.setFont('helvetica', 'bold');
 		doc.setFontSize(8.8);
 		doc.text('Formas de pago:', 14, 280.6);
 		doc.setFont('helvetica', 'normal');
 		doc.setFontSize(8.4);
-		let paymentY = 280.6;
-		if (settings.iban) {
-			doc.text(fit(doc, `Transferencia a la cuenta: ${settings.iban}`, 122), 42, paymentY);
-			paymentY += 4;
-		}
-		if (settings.bizum) {
-			doc.text(fit(doc, `Bizum al: ${settings.bizum}`, 122), 42, paymentY);
-		}
+		doc.text(fit(doc, `Transferencia a la cuenta: ${settings.iban}`, 122), 42, 280.6);
 		doc.text(`Pág. ${page} de ${pages}`, 196, 285, { align: 'right' });
 	} else {
 		doc.text(`Pág. ${page} de ${pages}`, 196, 292, { align: 'right' });

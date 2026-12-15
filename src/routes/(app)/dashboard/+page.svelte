@@ -175,6 +175,7 @@
 
 	{#if quickActions.length > 0}
 		<nav aria-label="Accesos rápidos" class="mb-6">
+			<h2 class="mb-2 text-sm font-semibold text-chocolate-800">Accesos rápidos</h2>
 			<ul class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefs are resolved in the script -->
 				{#each quickActions as action (action.label)}
@@ -195,7 +196,8 @@
 		</nav>
 	{/if}
 
-	<section class="mb-6" aria-label="Resumen del día">
+	<section class="mb-6" aria-label="Resumen del negocio">
+		<h2 class="mb-2 text-sm font-semibold text-chocolate-800">Resumen del negocio</h2>
 		{#if !loaded}
 			<p class="py-6 text-center text-sm text-chocolate-500">Cargando resumen…</p>
 		{:else}
@@ -214,7 +216,7 @@
 							<p class="mt-1.5 text-2xl font-bold tracking-tight tabular-nums {kpi.valueTone}">
 								{kpi.value}
 							</p>
-							<p class="mt-0.5 truncate text-xs {kpi.hintTone}">{kpi.hint}</p>
+							<p class="mt-0.5 text-xs {kpi.hintTone}">{kpi.hint}</p>
 						</a>
 					</li>
 				{/each}

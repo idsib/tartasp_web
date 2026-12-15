@@ -241,7 +241,8 @@ body {
 	inset: 0;
 	border-radius: inherit;
 	background:
-		radial-gradient(120% 90% at 20% -30%, var(--glass-sheen) 0%, transparent 55%),
+		radial-gradient(ellipse at 18% 0%, var(--glass-sheen), transparent 54%),
+		radial-gradient(ellipse at 90% 110%, var(--glass-sheen-soft), transparent 45%),
 		linear-gradient(180deg, var(--glass-sheen-soft) 0%, transparent 45%);
 	pointer-events: none;
 }
@@ -272,6 +273,10 @@ body {
 		opacity var(--duration-base) ease;
 	will-change: transform;
 	pointer-events: none;
+}
+
+.tracking .liquid-glass-lens-track {
+	transition: none;
 }
 
 .liquid-glass-lens {
