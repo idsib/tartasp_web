@@ -18,7 +18,8 @@ import { self } from '$app/service-worker';
  *  - Navigation requests: network first, fall back to the cached shell.
  *  - Immutable build assets: cache first (they are content-hashed, so a cache
  *    hit is always correct).
- *  - Everything else: network first, caching successful GETs in the background.
+ *  - Everything else: network only. Pages and their data belong to one signed-in
+ *    person and must never be replayed from a shared cache.
  *
  * Domain data is NOT cached here. That is Dexie's (IndexedDB) job: the sync
  * engine in `#lib/client/sync` owns read-through caching and the write queue,
@@ -31,8 +32,9 @@ const CACHE = `tartasp-shell-${version}`;
 const PRECACHE = [
 	...immutable.map((entry) => resolve(entry.path)),
 	...assets.map((entry) => resolve(entry.path)),
-	// App shell, always served offline.
-	resolve(''),
+	// App shell, always served offline. Fetch it without the session cookie: an
+	// install while signed in would otherwise cache the dashboard under `/`.
+	new Request(resolve(''), { credentials: 'omit' }),
 	asset('manifest.webmanifest')
 ];
 
@@ -80,13 +82,10 @@ async function handle(request: Request): Promise<Response> {
 		if (hit) return hit;
 	}
 
-	// Everything else: network first, refresh the cache opportunistically.
+	// Everything else: network only. Caching a page here leaks it to the next
+	// person who opens the app on this device.
 	try {
-		const response = await fetch(request);
-		if (response.status === 200 && !response.headers.get('cache-control')?.includes('no-store')) {
-			await cache.put(request, response.clone());
-		}
-		return response;
+		return await fetch(request);
 	} catch {
 		const hit = (await cache.match(request)) ?? (await cache.match(resolve('')));
 		if (hit) return hit;

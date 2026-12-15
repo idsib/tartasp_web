@@ -42,6 +42,23 @@
 	function closeOnOutside(event: PointerEvent) {
 		if (menuOpen && menuRoot && !menuRoot.contains(event.target as Node)) menuOpen = false;
 	}
+
+	async function signOut(event: SubmitEvent) {
+		event.preventDefault();
+		const form = event.currentTarget as HTMLFormElement;
+
+		// The local cache belongs to the signed-in person, not to the device.
+		// Remove it before the session ends so the next user cannot read it.
+		try {
+			const { db } = await import('#lib/client/db/db.js');
+			await db.delete();
+			localStorage.removeItem('tartaspaola.invoiceSettings');
+		} catch (error) {
+			console.error('No se pudo borrar la copia local antes de salir', error);
+		} finally {
+			form.submit();
+		}
+	}
 </script>
 
 <svelte:window
@@ -121,7 +138,7 @@
 
 						<div class="my-1 h-px bg-chocolate-900/8 dark:bg-white/8"></div>
 
-						<form method="POST" action={resolve('/logout')}>
+						<form method="POST" action={resolve('/logout')} onsubmit={signOut}>
 							<button type="submit" role="menuitem" class="header-menu-item text-status-danger">
 								<Icon name="logout" class="size-5" />
 								<span class="flex-1 text-left">Cerrar sesión</span>
