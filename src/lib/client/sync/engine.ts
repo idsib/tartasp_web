@@ -6,6 +6,7 @@ import {
 	type SyncedTableName
 } from '#lib/client/db/db.js';
 import { uuid } from '#lib/core/ids.js';
+import { formatPullCursor, parsePullCursor, pullCursorFilter } from './cursor.js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '#lib/server/supabase/database.types.js';
 
@@ -49,6 +50,8 @@ export type SyncOutcome = {
 	rejected?: number;
 	/** First permanent rejection message, if any. */
 	rejectedError?: string | null;
+	/** Tables whose pull failed; the local copy for those is stale. */
+	pullFailed?: number;
 };
 
 export type EnqueueInput = {
@@ -215,11 +218,20 @@ export async function pull(): Promise<SyncOutcome> {
 		}))
 	);
 
+	const failures: string[] = [];
 	for (const { table, result } of results) {
-		if (!result.ok) continue;
+		if (!result.ok) {
+			failures.push(`${table}: ${result.error ?? 'error desconocido'}`);
+			continue;
+		}
 		outcome.online = true;
 		outcome.pulled += result.rows;
 		if (result.newest) cursor.lastPulledAt[table] = result.newest;
+	}
+
+	if (failures.length > 0) {
+		outcome.pullFailed = failures.length;
+		outcome.error = `No se pudieron actualizar ${failures.join(', ')}`;
 	}
 
 	cursor.updatedAt = new Date().toISOString();
@@ -227,7 +239,12 @@ export async function pull(): Promise<SyncOutcome> {
 	return outcome;
 }
 
-type PullResult = { ok: boolean; rows: number; newest: string | null };
+type PullResult = {
+	ok: boolean;
+	rows: number;
+	newest: string | null;
+	error?: string;
+};
 
 /** Fetch and store one table. Never throws for a server error: the caller decides. */
 async function pullTable(
@@ -238,18 +255,24 @@ async function pullTable(
 	// Each table keeps its own cursor: one slow table must not rewind (or
 	// skip) the others, and the value always comes from the server's
 	// `updated_at`, never from the device clock.
+	const cursor = parsePullCursor(since);
 	let builder = client.from(table).select('*');
-	if (since) builder = builder.gt('updated_at', since);
+	const filter = cursor ? pullCursorFilter(cursor) : null;
+	if (filter) builder = builder.or(filter);
+	else if (cursor) builder = builder.gt('updated_at', cursor.updatedAt);
 	// Ascending order means a truncated batch advances the cursor to the
 	// last row actually received, so the next pull continues where this
 	// one stopped instead of skipping the tail.
-	builder = builder.order('updated_at', { ascending: true }).limit(1000);
+	builder = builder
+		.order('updated_at', { ascending: true })
+		.order('id', { ascending: true })
+		.limit(1000);
 
 	const { data, error } = (await builder) as unknown as {
 		data: Record<string, unknown>[] | null;
 		error: { message: string } | null;
 	};
-	if (error) return { ok: false, rows: 0, newest: null };
+	if (error) return { ok: false, rows: 0, newest: null, error: error.message };
 	if (!data || data.length === 0) return { ok: true, rows: 0, newest: null };
 
 	const store = (
@@ -281,12 +304,13 @@ async function pullTable(
 
 	await store.bulkPut(fresh);
 
-	const newest = data.reduce((max, row) => {
-		const value = row.updated_at;
-		return typeof value === 'string' && value > max ? value : max;
-	}, since ?? '');
+	// Rows are ordered, so the last one is the furthest the next pull may start.
+	const last = data[data.length - 1];
+	const newestUpdated = typeof last?.updated_at === 'string' ? last.updated_at : null;
+	const newestId = typeof last?.id === 'string' ? last.id : null;
+	const newest = newestUpdated && newestId ? formatPullCursor(newestUpdated, newestId) : null;
 
-	return { ok: true, rows: fresh.length, newest: newest || null };
+	return { ok: true, rows: fresh.length, newest };
 }
 
 /** Full sync: push the outbox first, then pull. Order matters. */
@@ -298,9 +322,10 @@ export async function syncNow(): Promise<SyncOutcome> {
 		pushed: pushed.pushed,
 		failed: pushed.failed,
 		online: pushed.online || pulled.online,
-		error: pushed.error ?? null,
+		error: pushed.error ?? pulled.error ?? null,
 		rejected: pushed.rejected ?? 0,
-		rejectedError: pushed.rejectedError ?? null
+		rejectedError: pushed.rejectedError ?? null,
+		pullFailed: pulled.pullFailed ?? 0
 	};
 }
 

@@ -117,6 +117,9 @@ class SyncState {
 						? '1 cambio sin sincronizar'
 						: `${outcome.failed} cambios sin sincronizar`;
 				this.lastDetail = outcome.error ?? null;
+			} else if ((outcome.pullFailed ?? 0) > 0) {
+				this.lastError = 'No se pudieron actualizar los datos';
+				this.lastDetail = outcome.error ?? null;
 			} else if (rejected > 0) {
 				// Shown once: the change was undone locally and will not retry.
 				this.lastError =
