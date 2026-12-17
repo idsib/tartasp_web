@@ -140,7 +140,7 @@
 		{#each [{ title: 'Próximos pedidos', rows: upcoming }, { title: 'Historial', rows: history }] as group (group.title)}
 			{#if group.rows.length > 0}
 				<section class="mb-5" aria-label={group.title}>
-					<h2 class="mb-2.5 text-xs font-semibold tracking-wider text-chocolate-500 uppercase">
+					<h2 class="mb-2.5 text-sm font-semibold text-chocolate-500">
 						{group.title}
 					</h2>
 

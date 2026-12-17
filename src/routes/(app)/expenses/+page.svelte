@@ -389,7 +389,7 @@
 								const year = Number.parseInt(event.currentTarget.value, 10);
 								selectPeriod(year, selectedMonth);
 							}}
-							class="h-10 w-[4.5rem] shrink-0 appearance-none rounded-xl border border-cream-300 bg-white px-2 text-center text-sm font-semibold text-chocolate-900 tabular-nums outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
+							class="h-10 w-14 shrink-0 appearance-none rounded-xl border border-cream-300 bg-white px-1 text-center text-sm font-semibold text-chocolate-900 tabular-nums outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
 						>
 							{#each availableYears as year (year)}
 								<option value={String(year)}>{year}</option>
@@ -434,7 +434,7 @@
 		<!-- Histórico de gastos ------------------------------------------------ -->
 		<section aria-label="Histórico de gastos">
 			<div class="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
-				<h2 class="text-xs font-semibold tracking-wider text-chocolate-500 uppercase">
+				<h2 class="text-sm font-semibold text-chocolate-500">
 					Gastos de {MONTH_NAMES[selectedMonth - 1]}
 				</h2>
 				<p class="text-xs text-chocolate-500 tabular-nums">
@@ -482,7 +482,7 @@
 										type="button"
 										onclick={() => startEdit(expense)}
 										aria-label={`Editar gasto de ${expense.supplierName}`}
-										class="inline-flex size-9 items-center justify-center rounded-lg text-chocolate-500 transition-colors hover:bg-chocolate-100 hover:text-chocolate-900 dark:hover:bg-white/10"
+										class="inline-flex size-10 items-center justify-center rounded-lg text-chocolate-500 transition-colors hover:bg-chocolate-100 hover:text-chocolate-900 dark:hover:bg-white/10"
 									>
 										<Icon name="edit" class="size-4" />
 									</button>
@@ -493,7 +493,7 @@
 											pendingDelete = expense;
 										}}
 										aria-label={`Eliminar gasto de ${expense.supplierName}`}
-										class="inline-flex size-9 items-center justify-center rounded-lg text-chocolate-400 transition-colors hover:bg-status-danger/10 hover:text-status-danger"
+										class="inline-flex size-10 items-center justify-center rounded-lg text-chocolate-400 transition-colors hover:bg-status-danger/10 hover:text-status-danger"
 									>
 										<Icon name="trash" class="size-4" />
 									</button>

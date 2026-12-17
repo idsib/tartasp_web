@@ -537,7 +537,7 @@
 		<section class="flex flex-col gap-4" aria-label="Vista diaria">
 			{#if allDayEvents.length > 0}
 				<div>
-					<h3 class="mb-2 text-xs font-semibold tracking-wider text-chocolate-500 uppercase">
+					<h3 class="mb-2 text-sm font-semibold text-chocolate-500">
 						Todo el día · Preparación y alertas
 					</h3>
 					<ul class="flex flex-col gap-2">
@@ -554,7 +554,7 @@
 				<div
 					class="flex items-center justify-between border-b border-cream-300/70 px-4 py-2.5 dark:border-white/8"
 				>
-					<span class="text-xs font-semibold tracking-wider text-chocolate-500 uppercase">
+					<span class="text-sm font-semibold text-chocolate-500">
 						Franja horaria ({timedEvents.length}
 						{timedEvents.length === 1 ? 'entrega' : 'entregas'})
 					</span>

@@ -605,7 +605,7 @@
 				{#each lines as line, index (line.key)}
 					<li class="rounded-xl border border-cream-300/80 p-3 dark:border-white/10">
 						<div class="mb-2 flex items-center justify-between gap-2">
-							<span class="text-xs font-semibold tracking-wide text-chocolate-500 uppercase">
+							<span class="text-sm font-semibold text-chocolate-500">
 								Línea {index + 1}
 							</span>
 							{#if !readonly}

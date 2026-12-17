@@ -124,7 +124,7 @@
 						onpointerleave={() => (pressedIndex = null)}
 						onpointercancel={() => (pressedIndex = null)}
 						class="liquid-glass-tab group flex h-16 flex-col items-center justify-center gap-[3px] rounded-full
-						       text-xs leading-none tracking-tight select-none
+						       text-xs leading-none tracking-tight select-none min-[360px]:text-sm
 						       {active
 							? 'font-semibold text-brand-700 dark:text-brand-300'
 							: 'font-medium text-chocolate-700 hover:text-chocolate-900 dark:text-chocolate-600 dark:hover:text-chocolate-900'}"

@@ -94,21 +94,17 @@
 		<path d="M8.5 15.5h7" />
 	{:else if name === 'expenses'}
 		{#if filled}
-			<rect
-				x="4"
-				y="4"
-				width="16"
-				height="16"
-				rx="3"
+			<path
+				d="M5.5 4.5h13v15l-2.17-1.5-2.16 1.5-2.17-1.5-2.16 1.5-2.17-1.5-2.17 1.5v-15Z"
 				fill="currentColor"
 				fill-opacity="0.18"
 				stroke="none"
 			/>
 		{/if}
-		<path d="M4.5 19.5h15" />
-		<path d="M7.5 16.5v-5" />
-		<path d="M12 16.5v-9" />
-		<path d="M16.5 16.5v-7" />
+		<path d="M5.5 4.5h13v15l-2.17-1.5-2.16 1.5-2.17-1.5-2.16 1.5-2.17-1.5-2.17 1.5v-15Z" />
+		<path d="M9 9h6" />
+		<path d="M9 12.5h6" />
+		<path d="M9 16h3.5" />
 	{:else if name === 'calendar'}
 		{#if filled}
 			<rect

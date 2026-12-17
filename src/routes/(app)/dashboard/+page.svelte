@@ -176,7 +176,7 @@
 
 	{#if quickActions.length > 0}
 		<nav aria-label="Accesos rápidos" class="mb-6">
-			<ul class="grid grid-cols-2 gap-2.5 sm:max-w-md">
+			<ul class="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:max-w-md">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefs are resolved in the script -->
 				{#each quickActions as action (action.label)}
 					<li>
@@ -217,11 +217,17 @@
 									<Icon name={kpi.icon} class="size-3.5 sm:size-4" />
 								</span>
 							</div>
-							<p
-								class="mt-1.5 text-[clamp(1rem,4.5vw,1.5rem)] leading-tight font-bold tracking-tight break-words tabular-nums {kpi.valueTone}"
-							>
-								{kpi.value}
-							</p>
+							<div class="mt-1.5 flex items-end justify-between gap-1">
+								<p
+									class="min-w-0 text-[clamp(1rem,4.5vw,1.5rem)] leading-tight font-bold tracking-tight break-words tabular-nums {kpi.valueTone}"
+								>
+									{kpi.value}
+								</p>
+								<Icon
+									name="chevron-right"
+									class="mb-0.5 size-4 shrink-0 text-chocolate-400 dark:text-chocolate-500"
+								/>
+							</div>
 							<p class="mt-1 text-xs leading-tight break-words {kpi.hintTone}">
 								{kpi.hint}
 							</p>
@@ -251,9 +257,7 @@
 	{:else if loaded}
 		<section class="mb-6" aria-label="Pedidos de hoy">
 			<div class="mb-2.5 flex items-center justify-between gap-3">
-				<h2 class="text-xs font-semibold tracking-wider text-chocolate-500 uppercase">
-					Pedidos de hoy
-				</h2>
+				<h2 class="text-sm font-semibold text-chocolate-500">Pedidos de hoy</h2>
 				<a
 					href={resolve('orders')}
 					class="inline-flex items-center gap-1 text-xs font-medium text-brand-600 transition-colors hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200"
