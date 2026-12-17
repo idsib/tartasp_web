@@ -85,6 +85,8 @@
 	let currentId = $state<string | null>(initial.invoice?.id ?? null);
 	let savedInvoice = $state<Invoice | null>(initial.invoice);
 	let number = $state<string | null>(initial.invoice?.number ?? null);
+	let numberText = $state(initial.invoice?.number ?? '');
+	let numberEdited = $state(initial.invoice?.number != null);
 	let orderId = $state<string | null>(initial.invoice?.orderId ?? null);
 	let customerId = $state<string | null>(initial.invoice?.customerId ?? null);
 	let customerName = $state(initial.invoice?.customerName ?? '');
@@ -123,9 +125,10 @@
 		savedInvoice?.status === 'issued' || issuedElsewhere || deletedElsewhere
 	);
 	const year = $derived(Number.parseInt(issuedAt.slice(0, 4), 10) || new Date().getFullYear());
-	const nextNumber = $derived(
-		number ?? nextInvoiceNumber(invoiceNumbers, Number.isFinite(year) ? year : 0)
+	const suggestedNumber = $derived(
+		nextInvoiceNumber(invoiceNumbers, Number.isFinite(year) ? year : 0)
 	);
+	const shownNumber = $derived(numberEdited ? numberText : suggestedNumber);
 
 	const vatRate = $derived(Number.parseFloat(vatRateText.replace(',', '.')) || 0);
 	const shipping = $derived(parseAmountToCents(shippingText) ?? 0);
@@ -147,7 +150,7 @@
 	);
 
 	const previewInvoice = $derived({
-		number: nextNumber,
+		number: shownNumber.trim() || suggestedNumber,
 		customerName,
 		customerTaxId,
 		customerAddress,
@@ -250,6 +253,15 @@
 			error = 'Escribe el nombre del cliente.';
 			return null;
 		}
+		const trimmedNumber = shownNumber.trim();
+		if (trimmedNumber === '') {
+			error = 'Escribe el número de la factura.';
+			return null;
+		}
+		if (trimmedNumber.length > 60) {
+			error = 'El número de la factura es demasiado largo.';
+			return null;
+		}
 		if (lines.length === 0) {
 			error = 'Añade al menos una línea.';
 			return null;
@@ -280,6 +292,7 @@
 		}
 
 		const parsed = invoiceInputSchema.safeParse({
+			number: trimmedNumber === suggestedNumber ? null : trimmedNumber,
 			orderId,
 			customerId,
 			customerName,
@@ -318,6 +331,10 @@
 			currentId = saved.id;
 			savedInvoice = saved;
 			number = saved.number;
+			if (saved.number === null) {
+				numberEdited = false;
+				numberText = '';
+			}
 			// A saved draft must survive a reload; the new page has no id.
 			if (isNew) replaceState(resolve('/(app)/invoices/[id]', { id: saved.id }), {});
 			notice = 'Borrador guardado.';
@@ -350,6 +367,10 @@
 			const issued = await issueInvoice(saved.id);
 			savedInvoice = issued;
 			number = issued.number;
+			if (issued.number) {
+				numberText = issued.number;
+				numberEdited = true;
+			}
 			void sync.sync();
 			await download(issued, previewLines, `Factura ${issued.number} emitida. `);
 		} catch (reason) {
@@ -554,14 +575,17 @@
 						disabled={readonly}
 						bind:value={shippingText}
 					/>
-					<div class="flex flex-col gap-1.5">
-						<span class="text-sm font-medium text-chocolate-800">Número</span>
-						<p
-							class="flex h-11 items-center rounded-xl border border-cream-300 bg-cream-50 px-3 font-mono text-sm text-chocolate-900 dark:border-white/10 dark:bg-cream-200"
-						>
-							{nextNumber}
-						</p>
-					</div>
+					<Input
+						label="Número"
+						name="invoiceNumber"
+						required
+						disabled={readonly}
+						value={shownNumber}
+						oninput={(event) => {
+							numberEdited = true;
+							numberText = (event.currentTarget as HTMLInputElement).value;
+						}}
+					/>
 				</div>
 			</div>
 		</Card>

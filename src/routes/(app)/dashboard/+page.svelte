@@ -35,14 +35,21 @@
 
 	/**
 	 * Shortcuts to the places a shift opens most. Facturas has no tab of its
-	 * own, so this is its front door.
+	 * own, so this is its front door; someone who can bill goes straight to
+	 * creating one.
 	 */
 	const quickActions = $derived.by(() => {
 		const actions: (QuickAction | null)[] = [
 			canWriteOrders
 				? { href: resolve('orders/new'), label: 'Nuevo pedido', icon: 'plus', primary: true }
 				: null,
-			can('orders.read') ? { href: resolve('invoices'), label: 'Facturas', icon: 'wallet' } : null
+			can('orders.read')
+				? {
+						href: canWriteOrders ? resolve('invoices/new') : resolve('invoices'),
+						label: 'Facturas',
+						icon: 'wallet'
+					}
+				: null
 		];
 		return actions.filter((action): action is QuickAction => action !== null);
 	});

@@ -255,8 +255,9 @@ async function replaceLines(invoiceId: string, lines: InvoiceLineInput[], now: s
 /**
  * Create or update a draft.
  *
- * Drafts carry no number: `issueInvoice()` assigns it, so an abandoned draft
- * never leaves a gap in the issued sequence. An issued invoice is immutable:
+ * A draft may carry a manual number; an untouched one stays null and
+ * `issueInvoice()` assigns the next free number, so an abandoned draft never
+ * leaves a gap in the issued sequence. An issued invoice is immutable:
  * corrections are a new invoice.
  */
 export async function saveInvoice(
@@ -276,9 +277,14 @@ export async function saveInvoice(
 	if (existing?.deleted_at) throw new Error('La factura está eliminada.');
 	if (existing?.status === 'issued') throw new Error('Una factura emitida no se puede modificar.');
 
-	// A draft has no number yet: numbers are assigned on issue so an
-	// abandoned draft never leaves a gap in the issued sequence.
-	const number = existing?.number ?? null;
+	const number =
+		input.number === undefined ? (existing?.number ?? null) : input.number?.trim() || null;
+	if (number) {
+		const taken = await invoicesTable.where('number').equals(number).toArray();
+		if (taken.some((row) => !row.deleted_at && row.id !== id)) {
+			throw new Error(`Ya existe una factura con el número ${number}.`);
+		}
+	}
 
 	const row: InvoiceRow = {
 		id,

@@ -136,6 +136,13 @@ describe('invoice input schema', () => {
 		).toBe(false);
 	});
 
+	it('accepts a custom or automatic invoice number, but not a blank or huge one', () => {
+		expect(invoiceInputSchema.safeParse({ ...valid, number: 'EXT-2026-42' }).success).toBe(true);
+		expect(invoiceInputSchema.safeParse({ ...valid, number: null }).success).toBe(true);
+		expect(invoiceInputSchema.safeParse({ ...valid, number: '   ' }).success).toBe(false);
+		expect(invoiceInputSchema.safeParse({ ...valid, number: 'x'.repeat(61) }).success).toBe(false);
+	});
+
 	it('rejects a VAT rate outside 0..100 and a negative price', () => {
 		expect(invoiceInputSchema.safeParse({ ...valid, vatRate: 101 }).success).toBe(false);
 		expect(invoiceInputSchema.safeParse({ ...valid, vatRate: -1 }).success).toBe(false);

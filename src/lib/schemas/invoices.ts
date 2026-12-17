@@ -21,6 +21,12 @@ export const invoiceLineInputSchema = z.object({
 });
 
 export const invoiceInputSchema = z.object({
+	number: z
+		.string()
+		.trim()
+		.min(1, 'Escribe el número de la factura')
+		.max(60, 'El número de la factura es demasiado largo')
+		.nullish(),
 	orderId: z.string().uuid().nullish(),
 	customerId: z.string().uuid().nullish(),
 	customerName: z.string().trim().min(1, 'Escribe el cliente').max(200),
