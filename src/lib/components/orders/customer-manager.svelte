@@ -75,7 +75,7 @@
 			<p>Cliente <strong class="font-semibold">{deletedName}</strong> eliminado.</p>
 			<button
 				type="button"
-				class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-chocolate-200 dark:hover:bg-white/10"
+				class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-chocolate-200 dark:hover:bg-white/10"
 				onclick={() => (deletedName = null)}
 				aria-label="Cerrar"
 			>

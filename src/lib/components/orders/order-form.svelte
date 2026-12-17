@@ -300,7 +300,7 @@
 				<button
 					type="button"
 					aria-pressed={customerMode === 'new'}
-					class="h-10 rounded-lg text-sm font-medium transition-all duration-[--duration-fast] {customerMode ===
+					class="h-11 rounded-lg text-sm font-medium transition-all duration-[--duration-fast] {customerMode ===
 					'new'
 						? 'bg-brand-600 text-white shadow-sm dark:bg-brand-500 dark:text-white'
 						: 'text-chocolate-700 hover:bg-white/70 dark:hover:bg-white/8'}"
@@ -311,7 +311,7 @@
 				<button
 					type="button"
 					aria-pressed={customerMode === 'existing'}
-					class="h-10 rounded-lg text-sm font-medium transition-all duration-[--duration-fast] {customerMode ===
+					class="h-11 rounded-lg text-sm font-medium transition-all duration-[--duration-fast] {customerMode ===
 					'existing'
 						? 'bg-brand-600 text-white shadow-sm dark:bg-brand-500 dark:text-white'
 						: 'text-chocolate-700 hover:bg-white/70 dark:hover:bg-white/8'}"

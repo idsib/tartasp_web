@@ -296,7 +296,7 @@
 								type="button"
 								onclick={() => (formNotice = null)}
 								aria-label="Cerrar aviso"
-								class="inline-flex size-6 items-center justify-center rounded-md hover:bg-status-ok/15"
+								class="inline-flex size-11 items-center justify-center rounded-md hover:bg-status-ok/15"
 							>
 								<Icon name="close" class="size-3.5" />
 							</button>
@@ -363,7 +363,7 @@
 							type="button"
 							onclick={() => stepMonth(-1)}
 							aria-label="Mes anterior"
-							class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
+							class="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
 						>
 							<Icon name="chevron-left" class="size-4" />
 						</button>
@@ -375,7 +375,7 @@
 								const month = Number.parseInt(event.currentTarget.value, 10);
 								selectPeriod(selectedYear, month);
 							}}
-							class="h-10 min-w-0 flex-1 appearance-none rounded-xl border border-cream-300 bg-white px-2 text-center text-sm font-semibold text-chocolate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
+							class="h-11 min-w-0 flex-1 appearance-none rounded-xl border border-cream-300 bg-white px-1 text-center text-sm font-semibold text-chocolate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
 						>
 							{#each MONTH_NAMES as name, index (name)}
 								<option value={String(index + 1)}>{name}</option>
@@ -389,7 +389,7 @@
 								const year = Number.parseInt(event.currentTarget.value, 10);
 								selectPeriod(year, selectedMonth);
 							}}
-							class="h-10 w-14 shrink-0 appearance-none rounded-xl border border-cream-300 bg-white px-1 text-center text-sm font-semibold text-chocolate-900 tabular-nums outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
+							class="h-11 w-12 shrink-0 appearance-none rounded-xl border border-cream-300 bg-white px-1 text-center text-sm font-semibold text-chocolate-900 tabular-nums outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 sm:w-auto sm:flex-none sm:px-3 dark:border-chocolate-300/70 dark:bg-cream-200/80"
 						>
 							{#each availableYears as year (year)}
 								<option value={String(year)}>{year}</option>
@@ -400,7 +400,7 @@
 							type="button"
 							onclick={() => stepMonth(1)}
 							aria-label="Mes siguiente"
-							class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
+							class="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-cream-300/80 bg-white/80 text-chocolate-700 transition-colors hover:bg-cream-100 active:scale-95 dark:border-white/10 dark:bg-cream-200 dark:hover:bg-cream-300"
 						>
 							<Icon name="chevron-right" class="size-4" />
 						</button>
@@ -410,7 +410,7 @@
 						<button
 							type="button"
 							onclick={() => selectPeriod(currentYear, currentMonth)}
-							class="inline-flex h-10 items-center justify-center rounded-xl border border-cream-300/80 bg-cream-50 px-3 text-sm font-semibold text-brand-700 transition-colors hover:border-brand-400 sm:text-xs dark:border-white/10 dark:bg-cream-200 dark:text-brand-300"
+							class="inline-flex h-11 items-center justify-center rounded-xl border border-cream-300/80 bg-cream-50 px-3 text-sm font-semibold text-brand-700 transition-colors hover:border-brand-400 dark:border-white/10 dark:bg-cream-200 dark:text-brand-300"
 						>
 							Mes actual
 						</button>
@@ -482,7 +482,7 @@
 										type="button"
 										onclick={() => startEdit(expense)}
 										aria-label={`Editar gasto de ${expense.supplierName}`}
-										class="inline-flex size-10 items-center justify-center rounded-lg text-chocolate-500 transition-colors hover:bg-chocolate-100 hover:text-chocolate-900 dark:hover:bg-white/10"
+										class="inline-flex size-11 items-center justify-center rounded-lg text-chocolate-500 transition-colors hover:bg-chocolate-100 hover:text-chocolate-900 dark:hover:bg-white/10"
 									>
 										<Icon name="edit" class="size-4" />
 									</button>
@@ -493,7 +493,7 @@
 											pendingDelete = expense;
 										}}
 										aria-label={`Eliminar gasto de ${expense.supplierName}`}
-										class="inline-flex size-10 items-center justify-center rounded-lg text-chocolate-400 transition-colors hover:bg-status-danger/10 hover:text-status-danger"
+										class="inline-flex size-11 items-center justify-center rounded-lg text-chocolate-400 transition-colors hover:bg-status-danger/10 hover:text-status-danger"
 									>
 										<Icon name="trash" class="size-4" />
 									</button>

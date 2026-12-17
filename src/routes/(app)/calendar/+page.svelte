@@ -188,7 +188,7 @@
 						type="button"
 						onclick={() => stepPeriod(-1)}
 						aria-label="Periodo anterior"
-						class="calendar-nav-button size-10"
+						class="calendar-nav-button size-11"
 					>
 						<Icon name="chevron-left" class="size-[18px]" />
 					</button>
@@ -196,7 +196,7 @@
 						type="button"
 						onclick={jumpToday}
 						disabled={isShowingToday}
-						class="calendar-nav-button h-10 px-3.5 text-sm font-semibold"
+						class="calendar-nav-button h-11 px-3.5 text-sm font-semibold"
 					>
 						Hoy
 					</button>
@@ -204,7 +204,7 @@
 						type="button"
 						onclick={() => stepPeriod(1)}
 						aria-label="Periodo siguiente"
-						class="calendar-nav-button size-10"
+						class="calendar-nav-button size-11"
 					>
 						<Icon name="chevron-right" class="size-[18px]" />
 					</button>

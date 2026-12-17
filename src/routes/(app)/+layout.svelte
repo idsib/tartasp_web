@@ -87,7 +87,11 @@
 	ontouchend={finish}
 	ontouchcancel={reset}
 >
+	<a href="#contenido" class="skip-link">Saltar al contenido</a>
+
 	<div
+		id="contenido"
+		tabindex="-1"
 		class="section-page min-h-dvh"
 		class:swipeable={index >= 0}
 		bind:this={container}

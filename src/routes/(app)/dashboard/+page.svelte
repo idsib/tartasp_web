@@ -208,7 +208,7 @@
 							class="surface-card surface-card-interactive block h-full min-w-0 p-3 sm:p-4"
 						>
 							<div class="flex items-start justify-between gap-1.5 sm:gap-2">
-								<p class="min-w-0 text-xs leading-tight font-medium text-chocolate-500">
+								<p class="min-w-0 text-xs font-medium text-chocolate-500">
 									{kpi.label}
 								</p>
 								<span
@@ -228,7 +228,7 @@
 									class="mb-0.5 size-4 shrink-0 text-chocolate-400 dark:text-chocolate-500"
 								/>
 							</div>
-							<p class="mt-1 text-xs leading-tight break-words {kpi.hintTone}">
+							<p class="mt-1 text-xs break-words {kpi.hintTone}">
 								{kpi.hint}
 							</p>
 						</a>

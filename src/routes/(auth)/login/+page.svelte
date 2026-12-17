@@ -70,7 +70,7 @@
 			onclick={() => theme.toggle()}
 			aria-label={themeLabel}
 			title={themeLabel}
-			class="inline-flex size-10 items-center justify-center rounded-full border border-cream-300/80 bg-white/75
+			class="inline-flex size-11 items-center justify-center rounded-full border border-cream-300/80 bg-white/75
 			       text-chocolate-700 shadow-xs backdrop-blur-md transition-all hover:border-brand-300 hover:text-brand-600
 			       active:scale-95 dark:border-white/10 dark:bg-cream-100/80 dark:hover:border-brand-400/40 dark:hover:text-brand-300"
 		>
@@ -109,8 +109,16 @@
 					required
 					bind:value={password}
 					invalid={Boolean(fieldError)}
-					hint={fieldError ?? undefined}
 				/>
+
+				{#if fieldError}
+					<p
+						class="rounded-lg bg-status-danger/15 px-3 py-2 text-sm text-status-danger"
+						role="alert"
+					>
+						{fieldError}
+					</p>
+				{/if}
 
 				<label
 					class="-mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-chocolate-700"

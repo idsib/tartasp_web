@@ -85,7 +85,7 @@
 
 <div
 	class="pointer-events-none fixed inset-x-0 bottom-0 z-40"
-	style="padding-bottom: max(0.75rem, var(--safe-area-bottom)); padding-left: max(0.75rem, var(--safe-area-left)); padding-right: max(0.75rem, var(--safe-area-right))"
+	style="padding-bottom: max(0.75rem, var(--safe-area-bottom)); padding-left: max(0.5rem, var(--safe-area-left)); padding-right: max(0.5rem, var(--safe-area-right))"
 >
 	<nav
 		aria-label="Navegación principal"
@@ -124,7 +124,7 @@
 						onpointerleave={() => (pressedIndex = null)}
 						onpointercancel={() => (pressedIndex = null)}
 						class="liquid-glass-tab group flex h-16 flex-col items-center justify-center gap-[3px] rounded-full
-						       text-xs leading-none tracking-tight select-none min-[360px]:text-sm
+						       text-[0.8125rem] leading-none tracking-tight select-none min-[360px]:text-[0.875rem]
 						       {active
 							? 'font-semibold text-brand-700 dark:text-brand-300'
 							: 'font-medium text-chocolate-700 hover:text-chocolate-900 dark:text-chocolate-600 dark:hover:text-chocolate-900'}"

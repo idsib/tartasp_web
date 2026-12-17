@@ -79,7 +79,7 @@
 			<p>Pedido <strong class="font-semibold">{createdCode}</strong> registrado correctamente.</p>
 			<button
 				type="button"
-				class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-status-ok/15"
+				class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-status-ok/15"
 				onclick={dismissBanner}
 				aria-label="Cerrar"
 			>
@@ -96,7 +96,7 @@
 			<p>Pedido <strong class="font-semibold">{deletedCode}</strong> eliminado.</p>
 			<button
 				type="button"
-				class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-chocolate-200 dark:hover:bg-white/10"
+				class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-chocolate-200 dark:hover:bg-white/10"
 				onclick={dismissBanner}
 				aria-label="Cerrar"
 			>

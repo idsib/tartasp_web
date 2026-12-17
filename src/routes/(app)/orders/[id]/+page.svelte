@@ -165,7 +165,7 @@
 		<div class="mb-4 flex items-center justify-between gap-2">
 			<a
 				href={resolve('orders')}
-				class="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-chocolate-600 transition-colors hover:bg-chocolate-100 dark:hover:bg-white/8"
+				class="-ml-2 inline-flex h-11 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-chocolate-600 transition-colors hover:bg-chocolate-100 dark:hover:bg-white/8"
 			>
 				<Icon name="arrow-left" class="size-4" />
 				<span>Pedidos</span>
@@ -174,7 +174,7 @@
 				{#if order.status !== 'cancelled'}
 					<a
 						href={resolve('/(app)/orders/[id]/edit', { id: order.id })}
-						class="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-chocolate-700 transition-colors hover:bg-chocolate-100 dark:hover:bg-white/8"
+						class="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-chocolate-700 transition-colors hover:bg-chocolate-100 dark:hover:bg-white/8"
 					>
 						<Icon name="edit" class="size-4" />
 						<span>Editar</span>

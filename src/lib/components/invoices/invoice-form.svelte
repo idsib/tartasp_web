@@ -484,7 +484,7 @@
 				<p>{notice}</p>
 				<button
 					type="button"
-					class="inline-flex size-6 shrink-0 items-center justify-center rounded-md hover:bg-status-ok/15"
+					class="inline-flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-status-ok/15"
 					onclick={() => (notice = null)}
 					aria-label="Cerrar aviso"
 				>
