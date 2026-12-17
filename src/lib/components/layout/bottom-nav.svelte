@@ -42,15 +42,18 @@
 	 * Floating Liquid Glass tab bar.
 	 *
 	 * One thumb-reachable capsule of frosted glass with a specular rim. The
-	 * active tab sits under a glass "lens" that slides between tabs on a
-	 * spring and stretches while it travels, so the eye follows the move
-	 * instead of seeing a jump. The bar lives in the app layout and is never
-	 * re-mounted on navigation, which is what lets the lens animate.
+	 * active tab sits under a glass lens that slides on a spring, stretches
+	 * toward the destination and sweeps a highlight across itself, so the
+	 * eye follows the move instead of seeing a jump. The bar lives in the
+	 * app layout and is never re-mounted on navigation, which lets the lens
+	 * animate; direction follows the tab order (or drag) so forward and back
+	 * read as opposite motions.
 	 *
-	 * Touch targets are the full quarter of the bar (60px tall), the active
-	 * state is carried by the lens, icon fill, color and weight together, and
-	 * every animation is dropped under `prefers-reduced-motion`.
+	 * Touch targets are the full quarter of the bar, the active state is
+	 * carried by the lens, icon fill, color and weight together, and every
+	 * animation is dropped under `prefers-reduced-motion`.
 	 */
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/icon.svelte';
@@ -59,11 +62,20 @@
 
 	const activeIndex = $derived(items.findIndex((item) => item.match(page.url.pathname)));
 
-	// Last tab that was active, so the lens stays put (and fades) on pages
-	// that belong to no tab instead of flying back to the first one.
-	let lensIndex = $state(0);
+	// Start on the current tab: the lens should not fly in when a page loads
+	// or reloads directly on a section other than Inicio.
+	const initialIndex = untrack(() => (activeIndex >= 0 ? activeIndex : 0));
+	let lensIndex = $state(initialIndex);
+	let direction = $state<'forward' | 'back'>('forward');
+	let hasMoved = $state(false);
+	let lastIndex = initialIndex;
+
 	$effect(() => {
-		if (activeIndex >= 0) lensIndex = activeIndex;
+		if (activeIndex < 0 || activeIndex === lastIndex) return;
+		direction = activeIndex > lastIndex ? 'forward' : 'back';
+		lastIndex = activeIndex;
+		hasMoved = true;
+		lensIndex = activeIndex;
 	});
 
 	// The tab under the finger, lit immediately on touch so the bar answers
@@ -84,7 +96,10 @@
 		<ul
 			class="relative grid grid-cols-4"
 			class:tracking={progress !== 0}
-			style="--lens-index: {lensIndex + progress}"
+			style="--lens-index: {lensIndex + progress}; --drag-stretch: {Math.min(
+				Math.abs(progress),
+				1
+			)}"
 		>
 			<li
 				class="liquid-glass-lens-track"
@@ -92,7 +107,8 @@
 				style="opacity: {activeIndex >= 0 ? 1 : 0}"
 			>
 				{#key lensIndex}
-					<span class="liquid-glass-lens"></span>
+					<span class="liquid-glass-lens" class:is-moving={hasMoved} data-direction={direction}
+					></span>
 				{/key}
 			</li>
 

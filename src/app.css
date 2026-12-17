@@ -283,8 +283,10 @@ body {
 }
 
 .liquid-glass-lens {
+	--travel: 1;
 	position: absolute;
 	inset: 0;
+	overflow: hidden;
 	border-radius: 9999px;
 	background: var(--glass-lens-bg);
 	box-shadow:
@@ -292,19 +294,70 @@ body {
 		inset 0 -1px 1px var(--glass-lens-shade),
 		inset 0 0 0 0.5px var(--glass-lens-ring),
 		0 4px 14px -6px var(--glass-lens-shadow);
-	animation: liquid-lens-stretch 560ms var(--lens-spring);
 }
 
-@keyframes liquid-lens-stretch {
+.liquid-glass-lens[data-direction='back'] {
+	--travel: -1;
+}
+
+.liquid-glass-lens.is-moving {
+	animation: liquid-lens-morph 560ms var(--lens-spring);
+}
+
+/* The lens stretches toward the destination and settles back, like a drop
+   of liquid being pulled across the glass. */
+@keyframes liquid-lens-morph {
 	0% {
-		transform: scale(1.18, 0.86);
+		transform: scale(0.88, 1.06) translateX(calc(var(--travel) * -14%));
 	}
-	45% {
-		transform: scale(0.94, 1.06);
+	38% {
+		transform: scale(1.2, 0.88) translateX(calc(var(--travel) * 8%));
+	}
+	68% {
+		transform: scale(0.95, 1.07) translateX(calc(var(--travel) * -3%));
 	}
 	100% {
-		transform: scale(1, 1);
+		transform: scale(1, 1) translateX(0);
 	}
+}
+
+/* Specular glint that sweeps across the lens in the direction of travel. */
+.liquid-glass-lens::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: linear-gradient(100deg, transparent 32%, var(--glass-sheen) 50%, transparent 68%);
+	opacity: 0;
+	transform: translateX(calc(var(--travel) * -120%));
+	pointer-events: none;
+}
+
+.liquid-glass-lens.is-moving::after {
+	animation: liquid-lens-glint 560ms ease-out;
+}
+
+@keyframes liquid-lens-glint {
+	0% {
+		opacity: 0;
+		transform: translateX(calc(var(--travel) * -120%));
+	}
+	30%,
+	70% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translateX(calc(var(--travel) * 120%));
+	}
+}
+
+/* While a swipe drags the page, the lens stretches with the finger. */
+.tracking .liquid-glass-lens {
+	animation: none;
+	transform: scaleX(calc(1 + var(--drag-stretch, 0) * 0.18))
+		scaleY(calc(1 - var(--drag-stretch, 0) * 0.08));
+	transition: none;
 }
 
 .liquid-glass-tab {
@@ -370,9 +423,14 @@ body {
 		transition: none;
 	}
 
-	.liquid-glass-lens,
+	.liquid-glass-lens.is-moving,
+	.liquid-glass-lens.is-moving::after,
 	.liquid-glass-icon.is-active {
 		animation: none;
+	}
+
+	.tracking .liquid-glass-lens {
+		transform: none;
 	}
 }
 
