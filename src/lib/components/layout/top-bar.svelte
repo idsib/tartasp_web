@@ -86,10 +86,10 @@
 
 <header class="liquid-glass-header sticky top-0 z-30" style="padding-top: var(--safe-area-top)">
 	<div
-		class="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:px-4"
+		class="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-4"
 		style="padding-left: max(0.75rem, var(--safe-area-left)); padding-right: max(0.75rem, var(--safe-area-right))"
 	>
-		<div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+		<div class="flex min-w-[180px] flex-1 items-center gap-2 sm:gap-2.5">
 			{#if back}
 				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- callers pass resolve() -->
 				<a href={back} class="header-icon-button" aria-label="Volver" title="Volver">

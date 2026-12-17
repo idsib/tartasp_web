@@ -14,6 +14,24 @@ test('home shows the landing and links to the login screen', async ({ page }) =>
 	await expect(page.getByRole('link', { name: 'Iniciar sesión' })).toBeVisible();
 });
 
+test('login stays readable at 320px and can reveal the password', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto('/login');
+
+	// 18px base type, not the browser minimum, and nothing wider than the screen.
+	expect(
+		await page.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize))
+	).toBeGreaterThanOrEqual(18);
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+	).toBeLessThanOrEqual(0);
+
+	const password = page.getByLabel('Contraseña');
+	await expect(password).toHaveAttribute('type', 'password');
+	await page.getByLabel('Mostrar lo que escribo').check();
+	await expect(password).toHaveAttribute('type', 'text');
+});
+
 test('the health endpoint responds', async ({ request }) => {
 	const response = await request.get('/api/health');
 	expect(response.status()).toBe(200);

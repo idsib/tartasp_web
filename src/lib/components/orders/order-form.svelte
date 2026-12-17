@@ -388,7 +388,7 @@
 			<h2 class="text-sm font-semibold text-chocolate-900">Pedido</h2>
 			<button
 				type="button"
-				class="text-sm font-medium text-brand-600 hover:text-brand-700"
+				class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-brand-600 hover:bg-brand-500/10 hover:text-brand-700"
 				onclick={() => lines.push(emptyLine())}
 			>
 				+ Añadir línea
@@ -411,7 +411,7 @@
 						{#if lines.length > 1}
 							<button
 								type="button"
-								class="text-xs font-medium text-status-danger"
+								class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-status-danger"
 								onclick={() => lines.splice(index, 1)}
 							>
 								Quitar
@@ -429,10 +429,12 @@
 								prefillPrice(line, (event.currentTarget as HTMLInputElement).value)}
 							required
 						/>
-						<div class="grid grid-cols-3 gap-2">
+						<div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
 							<Input label="Cantidad" inputmode="numeric" bind:value={line.quantity} />
 							<MoneyInput label="Precio ud." bind:value={line.unitPrice} />
-							<Input label="Dto. %" inputmode="numeric" bind:value={line.discountPercent} />
+							<div class="col-span-2 sm:col-span-1">
+								<Input label="Dto. %" inputmode="numeric" bind:value={line.discountPercent} />
+							</div>
 						</div>
 						<Input label="Notas" bind:value={line.notes} placeholder="Dedicatoria, alergias…" />
 					</div>
@@ -452,7 +454,7 @@
 				<h2 class="text-sm font-semibold text-chocolate-900">Cobros</h2>
 				<button
 					type="button"
-					class="text-sm font-medium text-brand-600 hover:text-brand-700"
+					class="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-brand-600 hover:bg-brand-500/10 hover:text-brand-700"
 					onclick={addPayment}
 				>
 					{totals.pending > 0 ? `+ Cobrar ${formatMoney(totals.pending)}` : '+ Añadir cobro'}
@@ -506,20 +508,22 @@
 	<Card class="p-4">
 		<h2 class="mb-3 text-sm font-semibold text-chocolate-900">Totales</h2>
 		<dl class="flex flex-col gap-1.5 text-sm">
-			<div class="flex justify-between">
+			<div class="flex flex-wrap justify-between gap-x-3">
 				<dt class="text-chocolate-500">Subtotal</dt>
 				<dd class="text-chocolate-900 tabular-nums">{formatMoney(totals.subtotal)}</dd>
 			</div>
-			<div class="flex justify-between border-t border-cream-300 pt-1.5 font-semibold">
+			<div
+				class="flex flex-wrap justify-between gap-x-3 border-t border-cream-300 pt-1.5 font-semibold"
+			>
 				<dt class="text-chocolate-900">Total</dt>
 				<dd class="text-chocolate-900 tabular-nums">{formatMoney(totals.total)}</dd>
 			</div>
 			{#if isCreate}
-				<div class="flex justify-between">
+				<div class="flex flex-wrap justify-between gap-x-3">
 					<dt class="text-chocolate-500">Cobrado</dt>
 					<dd class="text-status-ok tabular-nums">{formatMoney(totals.paid)}</dd>
 				</div>
-				<div class="flex justify-between">
+				<div class="flex flex-wrap justify-between gap-x-3">
 					<dt class="text-chocolate-500">Pendiente</dt>
 					<dd class="tabular-nums {totals.pending > 0 ? 'text-status-warn' : 'text-chocolate-900'}">
 						{formatMoney(totals.pending)}
@@ -527,7 +531,7 @@
 				</div>
 			{/if}
 		</dl>
-		<p class="mt-3 text-[11px] text-chocolate-400">
+		<p class="mt-3 text-xs text-chocolate-400">
 			Vista previa: el importe definitivo lo calcula la base de datos al guardar.
 		</p>
 	</Card>

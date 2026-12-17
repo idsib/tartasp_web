@@ -42,13 +42,7 @@
 			canWriteOrders
 				? { href: resolve('orders/new'), label: 'Nuevo pedido', icon: 'plus', primary: true }
 				: null,
-			can('orders.read') ? { href: resolve('invoices'), label: 'Facturas', icon: 'wallet' } : null,
-			can('orders.read')
-				? { href: resolve('calendar'), label: 'Calendario', icon: 'calendar' }
-				: null,
-			can('reports.read')
-				? { href: resolve('expenses'), label: 'Nuevo gasto', icon: 'expenses' }
-				: null
+			can('orders.read') ? { href: resolve('invoices'), label: 'Facturas', icon: 'wallet' } : null
 		];
 		return actions.filter((action): action is QuickAction => action !== null);
 	});
@@ -175,7 +169,7 @@
 
 	{#if quickActions.length > 0}
 		<nav aria-label="Accesos rápidos" class="mb-6">
-			<ul class="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+			<ul class="grid grid-cols-2 gap-2.5 sm:max-w-md">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- hrefs are resolved in the script -->
 				{#each quickActions as action (action.label)}
 					<li>
@@ -186,7 +180,7 @@
 							<span class="quick-action-icon" aria-hidden="true">
 								<Icon name={action.icon} class="size-5" />
 							</span>
-							<span class="min-w-0">{action.label}</span>
+							<span class="min-w-0 break-words">{action.label}</span>
 						</a>
 					</li>
 				{/each}
@@ -207,9 +201,7 @@
 							class="surface-card surface-card-interactive block h-full min-w-0 p-3 sm:p-4"
 						>
 							<div class="flex items-start justify-between gap-1.5 sm:gap-2">
-								<p
-									class="min-w-0 text-[11px] leading-tight font-medium text-chocolate-500 sm:text-xs"
-								>
+								<p class="min-w-0 text-xs leading-tight font-medium text-chocolate-500">
 									{kpi.label}
 								</p>
 								<span
@@ -223,7 +215,7 @@
 							>
 								{kpi.value}
 							</p>
-							<p class="mt-1 text-[11px] leading-tight break-words sm:text-xs {kpi.hintTone}">
+							<p class="mt-1 text-xs leading-tight break-words {kpi.hintTone}">
 								{kpi.hint}
 							</p>
 						</a>

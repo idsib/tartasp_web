@@ -71,9 +71,7 @@
 	let selectedYear = $state(Number.parseInt(initialToday.slice(0, 4), 10));
 	let selectedMonth = $state(Number.parseInt(initialToday.slice(5, 7), 10));
 
-	// History filters (stored as strings because <select> binds to strings)
-	let filterYear = $state(initialToday.slice(0, 4));
-	let filterMonth = $state(String(Number.parseInt(initialToday.slice(5, 7), 10)));
+	// The history follows the period selector above; only the supplier filters it.
 	let filterSupplier = $state('all');
 
 	// Expense form state (shared for create & edit)
@@ -132,8 +130,8 @@
 	const yearMonths = $derived(summarizeYearFinances(orders, payments, expenses, selectedYear));
 	const filteredExpenses = $derived(
 		filterExpenses(expenses, {
-			year: filterYear === 'all' ? 'all' : Number.parseInt(filterYear, 10),
-			month: filterMonth === 'all' ? 'all' : Number.parseInt(filterMonth, 10),
+			year: selectedYear,
+			month: selectedMonth,
 			supplier: filterSupplier
 		})
 	);
@@ -143,8 +141,6 @@
 	function selectPeriod(year: number, month: number) {
 		selectedYear = year;
 		selectedMonth = month;
-		filterYear = String(year);
-		filterMonth = String(month);
 	}
 
 	function stepMonth(delta: -1 | 1) {
@@ -362,7 +358,7 @@
 				<div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 					<!-- Arrows keep their size; the two selects share what is left, so
 					     the row always fits, down to 320px phones. -->
-					<div class="flex w-full min-w-0 items-center gap-1 sm:w-auto sm:gap-1.5">
+					<div class="flex w-full min-w-0 flex-wrap items-center gap-1 sm:w-auto sm:gap-1.5">
 						<button
 							type="button"
 							onclick={() => stepMonth(-1)}
@@ -439,7 +435,7 @@
 		<section aria-label="Histórico de gastos">
 			<div class="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
 				<h2 class="text-xs font-semibold tracking-wider text-chocolate-500 uppercase">
-					Histórico de gastos
+					Gastos de {MONTH_NAMES[selectedMonth - 1]}
 				</h2>
 				<p class="text-xs text-chocolate-500 tabular-nums">
 					{filteredExpenses.length === 1 ? '1 registro' : `${filteredExpenses.length} registros`} ·
@@ -448,35 +444,19 @@
 			</div>
 
 			<Card class="mb-3 p-3.5">
-				<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-					<Select label="Mes" name="filterMonth" bind:value={filterMonth}>
-						<option value="all">Todos los meses</option>
-						{#each MONTH_NAMES as name, index (name)}
-							<option value={String(index + 1)}>{name}</option>
-						{/each}
-					</Select>
-
-					<Select label="Año" name="filterYear" bind:value={filterYear}>
-						<option value="all">Todos los años</option>
-						{#each availableYears as year (year)}
-							<option value={String(year)}>{year}</option>
-						{/each}
-					</Select>
-
-					<Select label="Proveedor" name="filterSupplier" bind:value={filterSupplier}>
-						<option value="all">Todos los proveedores</option>
-						{#each availableSuppliers as supplier (supplier)}
-							<option value={supplier}>{supplier}</option>
-						{/each}
-					</Select>
-				</div>
+				<Select label="Proveedor" name="filterSupplier" bind:value={filterSupplier}>
+					<option value="all">Todos los proveedores</option>
+					{#each availableSuppliers as supplier (supplier)}
+						<option value={supplier}>{supplier}</option>
+					{/each}
+				</Select>
 			</Card>
 
 			{#if !loaded}
 				<p class="py-8 text-center text-sm text-chocolate-500">Cargando gastos…</p>
 			{:else if filteredExpenses.length === 0}
 				<EmptyState
-					description="No hay compras registradas con los filtros seleccionados. Registra un gasto arriba o cambia los filtros."
+					description="No hay compras este mes. Registra un gasto arriba o cambia de mes con las flechas."
 				>
 					Sin gastos en este periodo
 				</EmptyState>

@@ -62,7 +62,7 @@
 				{/if}
 			</p>
 		</div>
-		<div class="flex shrink-0 items-center gap-2">
+		<div class="flex min-w-0 flex-wrap items-center gap-2">
 			<a
 				href={resolve('orders')}
 				class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-chocolate-100 px-3.5 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200 dark:bg-cream-200 dark:hover:bg-cream-300"

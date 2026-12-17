@@ -588,7 +588,7 @@
 								<button
 									type="button"
 									onclick={() => removeLine(line.key)}
-									class="inline-flex size-8 items-center justify-center rounded-lg text-status-danger hover:bg-status-danger/10"
+									class="inline-flex size-11 items-center justify-center rounded-lg text-status-danger hover:bg-status-danger/10"
 									aria-label="Quitar línea {index + 1}"
 								>
 									<Icon name="trash" class="size-4" />
@@ -644,7 +644,9 @@
 
 		{#if !readonly && canWrite}
 			<details class="surface-card p-4">
-				<summary class="cursor-pointer text-sm font-semibold text-chocolate-900">
+				<summary
+					class="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-chocolate-900"
+				>
 					Datos del emisor y formas de pago
 				</summary>
 				<p class="mt-1 text-xs text-chocolate-500">

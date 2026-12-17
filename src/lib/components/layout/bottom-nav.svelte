@@ -107,7 +107,7 @@
 						onpointerup={() => (pressedIndex = null)}
 						onpointerleave={() => (pressedIndex = null)}
 						onpointercancel={() => (pressedIndex = null)}
-						class="liquid-glass-tab group flex h-[60px] flex-col items-center justify-center gap-[3px] rounded-full
+						class="liquid-glass-tab group flex h-16 flex-col items-center justify-center gap-[3px] rounded-full
 						       text-xs leading-none tracking-tight select-none
 						       {active
 							? 'font-semibold text-brand-700 dark:text-brand-300'
@@ -118,7 +118,7 @@
 								<Icon name={item.icon} filled={active} class="size-6" />
 							</span>
 						{/key}
-						<span>{item.label}</span>
+						<span class="max-w-full truncate">{item.label}</span>
 					</a>
 				</li>
 			{/each}

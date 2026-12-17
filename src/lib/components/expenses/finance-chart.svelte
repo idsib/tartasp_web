@@ -111,7 +111,7 @@
 			{/if}
 		</div>
 
-		<ul class="flex items-center gap-3 text-[11px] font-medium text-chocolate-600">
+		<ul class="flex flex-wrap items-center gap-3 text-xs font-medium text-chocolate-600">
 			<li class="flex items-center gap-1.5">
 				<span class="size-2.5 rounded-xs bg-brand-500" aria-hidden="true"></span>
 				<span>Cobrado</span>
@@ -153,7 +153,7 @@
 					x={PAD_LEFT - 6}
 					y={PAD_TOP + 4}
 					text-anchor="end"
-					class="fill-chocolate-400 text-[11px] tabular-nums"
+					class="fill-chocolate-400 text-xs tabular-nums"
 				>
 					{compactEuro(bounds.maxVal)}
 				</text>
@@ -170,7 +170,7 @@
 					x={PAD_LEFT - 6}
 					y={zeroY + 3}
 					text-anchor="end"
-					class="fill-chocolate-500 text-[11px] font-medium tabular-nums"
+					class="fill-chocolate-500 text-xs font-medium tabular-nums"
 				>
 					0 €
 				</text>
@@ -190,7 +190,7 @@
 						x={PAD_LEFT - 6}
 						y={minY + 3}
 						text-anchor="end"
-						class="fill-status-danger text-[11px] tabular-nums"
+						class="fill-status-danger text-xs tabular-nums"
 					>
 						{compactEuro(bounds.minVal)}
 					</text>
@@ -275,7 +275,7 @@
 							x={colX + colWidth / 2}
 							y={SVG_HEIGHT - 8}
 							text-anchor="middle"
-							class="text-[11px] {isSelected
+							class="text-xs {isSelected
 								? 'fill-brand-700 font-bold dark:fill-brand-300'
 								: 'fill-chocolate-500 font-medium'}"
 						>

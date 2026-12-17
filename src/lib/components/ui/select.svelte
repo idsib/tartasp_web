@@ -27,7 +27,7 @@
 
 <div class="flex flex-col gap-1.5">
 	{#if label}
-		<label for={selectId} class="text-sm font-medium text-chocolate-800">
+		<label for={selectId} class="text-sm font-medium break-words text-chocolate-800">
 			{label}
 			{#if required}
 				<span class="text-status-danger" aria-hidden="true">*</span>

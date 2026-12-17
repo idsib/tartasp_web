@@ -105,29 +105,27 @@
 		</div>
 	{/if}
 
-	<div class="mb-4 flex items-center justify-between gap-3">
-		<div>
-			<p class="text-sm text-chocolate-500">
-				{orderCountLabel(orders.length)} · pendiente de cobro
-				<span class="font-semibold text-chocolate-900">{formatMoney(totalPending)}</span>
+	<div class="mb-4">
+		<div class="flex items-center justify-between gap-2">
+			<p class="min-w-0 text-sm text-chocolate-500">
+				{orderCountLabel(orders.length)} ·
+				<span class="font-semibold text-chocolate-900">{formatMoney(totalPending)} por cobrar</span>
 			</p>
-		</div>
-		<div class="flex shrink-0 items-center gap-2">
 			<a
 				href={resolve('invoices')}
-				class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-chocolate-100 px-3.5 text-sm font-medium text-chocolate-900 transition-colors hover:bg-chocolate-200 dark:bg-cream-200 dark:hover:bg-cream-300"
+				class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-500/10 dark:text-brand-300"
 			>
-				<Icon name="wallet" class="size-4" />
+				<Icon name="wallet" class="size-5" />
 				<span>Facturas</span>
 			</a>
-			<a
-				href={resolve('orders/new')}
-				class="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 text-sm font-medium text-white shadow-sm shadow-brand-600/20 transition-all hover:bg-brand-700 active:scale-[0.98] dark:bg-brand-600 dark:hover:bg-brand-500"
-			>
-				<Icon name="plus" class="size-4" />
-				<span>Nuevo</span>
-			</a>
 		</div>
+		<a
+			href={resolve('orders/new')}
+			class="mt-2.5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-base font-semibold text-white shadow-sm shadow-brand-600/20 transition-all hover:bg-brand-700 active:scale-[0.99] dark:bg-brand-600 dark:hover:bg-brand-500"
+		>
+			<Icon name="plus" class="size-5" />
+			<span>Nuevo pedido</span>
+		</a>
 	</div>
 
 	{#if !loaded}

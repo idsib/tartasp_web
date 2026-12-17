@@ -16,7 +16,7 @@
 	--color-chocolate-700: #46393c;
 	--color-chocolate-600: #635055;
 	--color-chocolate-500: #826b70;
-	--color-chocolate-400: #857176;
+	--color-chocolate-400: #7a666b;
 	--color-chocolate-300: #c8b6ba;
 
 	/* Light-mode surface ramps referenced by the UI kit (buttons, hovers). */
@@ -171,6 +171,9 @@ input[type='date']::-webkit-datetime-edit {
 }
 
 html {
+	/* 18px base: text-sm reads at ~16px and text-base at 18px, the floor for
+	   comfortable reading at arm's length. rem spacing/targets scale with it. */
+	font-size: 112.5%;
 	/* Prevent iOS from zooming on input focus (inputs are >= 16px anyway). */
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
@@ -561,12 +564,12 @@ input[type='date']::-webkit-calendar-picker-indicator {
 .quick-action {
 	display: flex;
 	min-width: 0;
-	min-height: 3.5rem;
+	min-height: 4.25rem;
 	align-items: center;
-	gap: 0.5rem;
-	padding: 0.5rem 0.625rem 0.5rem 0.5rem;
+	gap: 0.625rem;
+	padding: 0.625rem 0.75rem 0.625rem 0.625rem;
 	border-radius: 1.125rem;
-	font-size: 0.8125rem;
+	font-size: 0.9375rem;
 	line-height: 1.2;
 	font-weight: 600;
 	color: var(--color-chocolate-900);

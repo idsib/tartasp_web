@@ -19,6 +19,7 @@
 	let password = $state('');
 	let submitting = $state(false);
 	let error = $state<string | null>(null);
+	let showPassword = $state(false);
 
 	const fieldError = $derived(form?.error ?? error);
 	const themeLabel = $derived(
@@ -103,13 +104,24 @@
 				<Input
 					label="Contraseña"
 					name="password"
-					type="password"
+					type={showPassword ? 'text' : 'password'}
 					autocomplete="current-password"
 					required
 					bind:value={password}
 					invalid={Boolean(fieldError)}
 					hint={fieldError ?? undefined}
 				/>
+
+				<label
+					class="-mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-chocolate-700"
+				>
+					<input
+						type="checkbox"
+						bind:checked={showPassword}
+						class="size-5 rounded border-cream-300 accent-brand-600"
+					/>
+					Mostrar lo que escribo
+				</label>
 
 				<Button type="submit" fullWidth loading={submitting}>Iniciar sesión</Button>
 			</form>

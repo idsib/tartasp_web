@@ -55,7 +55,9 @@
 </script>
 
 <details id="clientes" class="surface-card mt-4 p-4">
-	<summary class="cursor-pointer text-sm font-semibold text-chocolate-900">
+	<summary
+		class="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-chocolate-900"
+	>
 		Clientes
 		<span class="font-normal text-chocolate-500">
 			· {customers.length === 1 ? '1 cliente' : `${customers.length} clientes`}
